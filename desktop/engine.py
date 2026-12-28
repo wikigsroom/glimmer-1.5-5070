@@ -22,7 +22,8 @@ import serve_perf256
 import serve_solo
 import start_smax
 
-HOST = '127.0.0.1'
+BIND_HOST = '0.0.0.0'
+PROBE_HOST = '127.0.0.1'
 PROFILES = (*start_smax.MODES, 'solo', 'perf', '256k', '128k')
 
 
@@ -33,9 +34,10 @@ def valid_port(port):
 
 
 def occupied(port):
-    with socket.socket() as s:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         try:
-            s.bind((HOST, port))
+            s.bind((BIND_HOST, port))
         except OSError:
             return True
     return False
@@ -67,6 +69,11 @@ def plan(profile, port, state):
         ram, commit, vram, util = 9000, 12300, 11150, 55
     else:
         raise ValueError('未知预设')
+    # The reproducible CLI builders default to loopback. Only override desktop launches.
+    host = cmd.index('--host') + 1 if '--host' in cmd else 0
+    if cmd.count('--host') != 1 or cmd[host:host + 1] != [PROBE_HOST]:
+        raise RuntimeError('无法确认引擎的监听参数，请检查启动脚本版本')
+    cmd[host] = BIND_HOST
     for name in (cmd[0], cmd[cmd.index('-m') + 1]):
         if not Path(name).is_file():
             raise FileNotFoundError(name)
@@ -108,7 +115,8 @@ if os.name == 'nt':
                     ('io', ct.c_uint64 * 6), ('memory', ct.c_size_t * 4)]
 
 
-def listener_pids(port):
+def listeners(port):
+    """All IPv4 (address, PID) pairs, including interface-specific bindings."""
     # TCP_TABLE_OWNER_PID_LISTENER: count followed by MIB_TCPROW_OWNER_PID rows.
     size = wt.DWORD(4096)
     while True:
@@ -120,7 +128,8 @@ def listener_pids(port):
         raise ct.WinError(err)
     count = wt.DWORD.from_buffer(data).value
     rows = ((wt.DWORD * 6) * count).from_buffer(data, 4)
-    return {r[5] for r in rows if r[1] in (0, 0x0100007f) and socket.ntohs(r[2] & 65535) == port}
+    return {(socket.inet_ntoa(r[1].to_bytes(4, 'little')), r[5]) for r in rows
+            if socket.ntohs(r[2] & 65535) == port}
 
 
 class Job:
@@ -191,9 +200,9 @@ class Loading(Exception):
 
 
 def activity(port, pid):
-    if listener_pids(port) != {pid}:
+    if listeners(port) != {(BIND_HOST, pid)}:
         raise RuntimeError('无法确认监听进程')
-    conn = HTTPConnection(HOST, port, timeout=0.7)
+    conn = HTTPConnection(PROBE_HOST, port, timeout=0.7)
     try:
         conn.request('GET', '/metrics')
         res = conn.getresponse()
@@ -207,7 +216,7 @@ def activity(port, pid):
 
 
 def smoke(port, pid):
-    if listener_pids(port) != {pid}:
+    if listeners(port) != {(BIND_HOST, pid)}:
         raise RuntimeError('无法确认监听进程')
     result = mm256.post(port, '/v1/chat/completions', {
         'model': 'muse-local', 'messages': [{'role': 'user', 'content': 'Reply OK.'}],
@@ -312,7 +321,7 @@ class Engine:
         elif n:
             self.report('busy', f'处理中或排队：{n}', n)
         else:
-            self.report('ready', '本机 API 已就绪', 0)
+            self.report('ready', 'API 已就绪，正在监听所有 IPv4 网卡', 0)
         return not self.testing and not n and not (stopping and changed)
 
     def tick(self):
@@ -333,12 +342,12 @@ class Engine:
         else:
             self.report('loading', '正在加载并验证模型' if self.pid else '检查启动条件')
             if self.pid and not self.verifying:
-                owners = listener_pids(self.port)
-                if owners == {self.pid}:
+                owners = listeners(self.port)
+                if owners == {(BIND_HOST, self.pid)}:
                     self.verifying = True
                     background(self.run_check, self.proc, 'verify', verify, self.port, self.profile)
                 elif owners:
-                    self.fail('端口已由其他进程监听')
+                    self.fail(f'无法确认本次启动的进程独占监听 {BIND_HOST}:{self.port}')
 
     def command(self, msg):
         action = msg['action']
@@ -355,7 +364,7 @@ class Engine:
                     if self.verified and not self.sample(stopping=True):
                         emit(log='近期有请求或无法确认空闲，拒绝停止。')
                         return
-                    if not self.verified and self.pid and listener_pids(self.port) == {self.pid}:
+                    if not self.verified and self.pid and listeners(self.port) == {(BIND_HOST, self.pid)}:
                         # Work can start before template verification finishes.
                         try:
                             active, _ = activity(self.port, self.pid)

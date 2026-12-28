@@ -50,8 +50,12 @@ def verify(load):
     for script in ('engine.py', 'telemetry.py'):
         if (base / script).read_bytes() != (out / script).read_bytes():
             raise RuntimeError(f'Rebuild first: packaged {script} differs from source')
-    with socket.socket() as s:
-        s.bind(('127.0.0.1', 18080))
+    def check_port_free():
+        with socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            s.bind(('0.0.0.0', 18080))
+
+    check_port_free()
     result = root / 'output/check.txt'
     result.parent.mkdir(exist_ok=True)
     result.write_text('Starting verification\n', encoding='utf-8')
@@ -77,6 +81,8 @@ def verify(load):
         subprocess.run(args, env=env, cwd=root, check=True, timeout=820)
         if (root / 'output/check.txt').read_text(encoding='utf-8').splitlines()[-1] != 'PASS':
             raise RuntimeError('Smoke test did not finish')
+        check_port_free()
+        print('Verified: TCP 18080 is free on all IPv4 interfaces after exit.')
 
 
 if __name__ == '__main__':

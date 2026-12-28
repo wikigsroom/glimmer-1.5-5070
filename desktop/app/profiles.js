@@ -2,10 +2,10 @@
 // Loaded locally by the renderer and required by the tray. IDs are persisted in settings.
 const presets = {
   max: {
-    name:'日常加速', legacy:'SOLO MAX', scope:'单路 256K',
-    summary:'问答、写作和编程，短请求可用 GPU 加速',
-    hint:'适合日常问答、写作和编程。短请求可用 GPU 加速，长请求仍支持 256K 上下文。',
-    detail:'定制引擎在槽位清空、max_tokens 为正且输入词元数加输出上限 ≤ 32,256 时可走 GPU 快速路径，否则使用完整 256K。'
+    name:'日常加速（推荐）', legacy:'SOLO MAX', scope:'单路 256K',
+    summary:'单人问答、写作和编程，短请求可用 GPU 加速',
+    hint:'SOLO MAX 适合单人写作、编程和偶尔读长文。短请求可用 GPU 加速。',
+    detail:'文档推荐的单人方案，需定制引擎。使用 32K GPU 缓存需满足：单路空槽、显存可用、max_tokens 为正，且输入词元数 + max_tokens + 512 ≤ 32,768。否则使用 256K CPU 缓存。'
   },
   long: {
     name:'长文处理', legacy:'SOLO LONG', scope:'单路 256K',

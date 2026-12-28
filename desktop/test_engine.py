@@ -26,7 +26,8 @@ class Tests(unittest.TestCase):
                 cmd, env = e.plan(name, 18222, STATE)
                 def opt(flag):
                     return cmd[cmd.index(flag)+1]
-                self.assertEqual((opt('--host'), opt('--port')), ('127.0.0.1', '18222'))
+                self.assertEqual(cmd.count('--host'), 1)
+                self.assertEqual((opt('--host'), opt('--port')), ('0.0.0.0', '18222'))
                 self.assertEqual(opt('-np'), '4' if name in ('perf', '128k', '256k') else '1')
                 self.assertEqual(opt('-c'), '131072' if name == '128k' else '262144')
                 self.assertEqual('--mmproj' in cmd, name != '128k')
@@ -37,9 +38,19 @@ class Tests(unittest.TestCase):
                     e.plan(name, 18222, dict(STATE, free_ram_mib=8999))
         state = dict(STATE, gpu=dict(STATE['gpu'], free_mib=10400))
         cmd, _ = e.plan('256k', 18222, state)
-        self.assertEqual(cmd, e.serve256.command_for('safe', 18222))
+        expected = e.serve256.command_for('safe', 18222)
+        host = expected.index('--host') + 1
+        self.assertEqual(expected[host], '127.0.0.1')  # Frozen CLI remains loopback-only.
+        expected[host] = '0.0.0.0'
+        self.assertEqual(cmd, expected)
         with self.assertRaises(RuntimeError):
             e.plan('128k', 18222, state)
+
+    def test_reject_unexpected_host_flags(self):
+        for flags in ([], ['--host'], ['--host', '::'], ['--host', '127.0.0.1'] * 2):
+            with self.subTest(flags=flags), patch.object(e.start_smax, 'launch_plan', return_value=(['server', *flags], {})):
+                with self.assertRaisesRegex(RuntimeError, '监听参数'):
+                    e.plan('max', 18222, STATE)
 
     def test_metrics(self):
         text = '# HELP\nllamacpp:requests_processing 1.0\nllamacpp:requests_deferred 2\nllamacpp:tokens_predicted_total 117\n'
@@ -96,11 +107,13 @@ class Tests(unittest.TestCase):
                 self.end_headers()
                 self.wfile.write(b'{"choices":[{"message":{"content":"OK"}}],"usage":{"completion_tokens":2}}')
 
-        with HTTPServer((e.HOST, 0), Local) as server:
+        with HTTPServer((e.BIND_HOST, 0), Local) as server:
             thread = threading.Thread(target=server.serve_forever, args=(0.01,))
             thread.start()
             try:
                 port = server.server_port
+                self.assertEqual(e.listeners(port), {('0.0.0.0', os.getpid())})
+                self.assertTrue(e.occupied(port))
                 self.assertEqual(e.activity(port, os.getpid()), (1, None))
                 self.assertEqual(e.smoke(port, os.getpid()), 2)
                 with self.assertRaises(RuntimeError):
@@ -117,7 +130,7 @@ class Tests(unittest.TestCase):
 
     def test_protocol_external(self):
         with socket.socket() as s:
-            s.bind((e.HOST, 0))
+            s.bind((e.PROBE_HOST, 0))
             s.listen()
             port = s.getsockname()[1]
             cmds = [{'action':'port','port':port}, {'action':'start','profile':'max'},
@@ -127,7 +140,27 @@ class Tests(unittest.TestCase):
             rows = [json.loads(line) for line in run.stdout.splitlines()]
             self.assertIn({'test':False}, rows)
             self.assertEqual({r['status'] for r in rows if 'status' in r}, {'external'})
-            self.assertIn(os.getpid(), e.listener_pids(port))
+            self.assertEqual(e.listeners(port), {('127.0.0.1', os.getpid())})
+
+    def test_specific_address_not_managed(self):
+        hosts = {e.PROBE_HOST, *socket.gethostbyname_ex(socket.gethostname())[2]}
+        for host in hosts:
+            with self.subTest(host=host), socket.socket() as s:
+                s.bind((host, 0))
+                s.listen()
+                port = s.getsockname()[1]
+                self.assertTrue(e.occupied(port))
+                self.assertEqual(e.listeners(port), {(host, os.getpid())})
+                for fn in (e.activity, e.smoke):
+                    with self.assertRaisesRegex(RuntimeError, '无法确认监听进程'):
+                        fn(port, os.getpid())
+                eng = e.Engine(port)
+                eng.pid, eng.proc, eng.deadline = os.getpid(), Mock(), float('inf')
+                eng.proc.poll.return_value = None
+                with patch.object(eng, 'fail') as fail, patch.object(e, 'emit'), patch.object(e, 'background') as check:
+                    eng.tick()
+                    fail.assert_called_once()
+                    check.assert_not_called()
 
     @unittest.skipUnless(os.name == 'nt', 'Windows Job Object')
     def test_job(self):

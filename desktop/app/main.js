@@ -22,6 +22,7 @@ function send(){state.measuring=Boolean(measureAt);
  const item=(label,name,enabled=true)=>({label,enabled,click:async()=>{const r=await action(name);if(!r.ok){log(r.message);show()}}});
  tray.setContextMenu(Menu.buildFromTemplate([
    {label:'打开面板 · '+labels[status],click:show},{type:'separator'},
+   {label:'所有 IPv4 网卡 · API 无需认证',enabled:false},
    item('启动模型 · '+presets[settings.profile].name,'start',['off','error'].includes(status)&&!state.measuring),
    item(status==='loading'?'取消加载':'卸载模型','stop',['ready','loading'].includes(status)),
    item('重启服务','restart',status==='ready'),{type:'separator'},item('完全退出','quit')]))}
@@ -34,6 +35,16 @@ function worker(script,args,receive,exit){const child=spawn(path.join(home,'pyth
  child.stdin.on('error',e=>log(e.message));child.on('error',e=>log(e.message));
  rl.createInterface({input:child.stderr}).on('line',log);
  rl.createInterface({input:child.stdout}).on('line',s=>{try{receive(JSON.parse(s))}catch(e){log('进程消息异常 '+e.message)}});child.once('close',exit);return child}
+// Only enumerate when requested. Never accept arbitrary clipboard text from the renderer.
+function interfaces(){
+ const result=[];
+ for(const [name,items] of Object.entries(require('node:os').networkInterfaces())){
+   for(const {family,internal,address} of items??[]){
+     if(family==='IPv4'&&!internal&&address!=='0.0.0.0'&&!address.startsWith('127.'))result.push({name,address});
+   }
+ }
+ return result;
+}
 function command(action){if(!engine?.stdin.writable)throw Error('管理进程不可用，请重新打开面板');engine.stdin.write(JSON.stringify({action,port:settings.port,profile:settings.profile})+'\n')}
 function report(s){
  if(s.log){if(s.log.includes('拒绝停止')){restart=false;baseline=null}log(s.log);return}
@@ -82,7 +93,12 @@ async function action(name,v){try{const status=state.status;let message='操作�
  case 'restart':case 'force':case 'stop':if(!(status==='ready'||(name==='force'&&status==='busy')||(name==='stop'&&status==='loading')))throw Error('请检查服务状态，有任务时请先确认中断');stop(name);break;
  case 'test':if(status!=='ready')throw Error('服务尚未空闲');command('test');message='正在发送测试请求…';break;
  case 'save':save(v);message='设置已保存';break;
- case 'copy':clipboard.writeText(`http://127.0.0.1:${settings.port}/v1`);message='地址已复制';break;
+ case 'interfaces':return {ok:true,port:settings.port,items:interfaces()};
+ case 'copy':{
+   const host=v===undefined?'127.0.0.1':v.address;
+   if(v!==undefined&&(v.port!==settings.port||!interfaces().some(item=>item.address===host)))throw Error('网卡或端口已变化，请重新打开局域网地址列表。');
+   clipboard.writeText(`http://${host}:${settings.port}/v1`);message=v===undefined?'本机地址已复制':'网卡地址已复制';break;
+ }
  case 'export':{const r=await dialog.showSaveDialog(win,{defaultPath:path.join(root,'output','MUSE-'+Date.now()+'.log')});if(r.canceled)return {ok:true,message:'已取消'};fs.writeFileSync(r.filePath,state.logs.join('\r\n'));message='日志已导出';break}
  case 'min':win?.minimize();break;case 'maximize':if(win?.isMaximized())win.unmaximize();else win?.maximize();break;
  case 'hide':setImmediate(()=>win?.close());break;case 'quit':await quit(v);break;

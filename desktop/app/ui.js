@@ -64,6 +64,9 @@ function controls() {
   text('profileHint',p.hint);
   text('currentProfile',`${p.name} · ${p.scope}`);
   text('url',`http://127.0.0.1:${settings.port}/v1`);
+  text('bindLabel',status==='ready' || (busy && state.requests!=null)?'正在监听':'监听设置');
+  text('bind',`0.0.0.0:${settings.port}`);
+  $('addresses').disabled=saving;
 }
 async function act(name,data) {
   if (pending.has(name)) return;
@@ -85,6 +88,31 @@ async function act(name,data) {
     if (name==='save' && document.activeElement===document.body) focus?.focus({preventScroll:true});
   }
 }
+const network=$('network');
+network.addEventListener('beforetoggle',e=>{
+  if (e.newState!=='open') return;
+  $('toast').hidden=true;
+  text('adapters','正在读取网卡地址…');
+});
+network.addEventListener('toggle',async e=>{
+  if (e.newState!=='open') return;
+  try {
+    const {ok,items,port}=await window.muse.action('interfaces');
+    if (!ok) throw Error();
+    if (!items.length) return text('adapters','没有可用的网卡地址，请连接网络后重新打开。');
+    $('adapters').replaceChildren(...items.map(({name,address})=>{
+      const row=document.createElement('div'), label=document.createElement('span');
+      const code=document.createElement('code'), copy=document.createElement('button');
+      label.textContent=label.title=name;
+      code.textContent=`http://${address}:${port}/v1`;
+      copy.textContent='复制';
+      copy.setAttribute('aria-label',`复制 ${name} 的地址 ${address}`);
+      copy.onclick=()=>{ network.hidePopover(); act('copy',{address,port}); };
+      row.append(label,code,copy);
+      return row;
+    }));
+  } catch { text('adapters','无法读取网卡地址，请检查网络后重新打开。'); }
+});
 const dialog=document.querySelector('dialog');
 function ask(name) {
   const force=name==='force';
@@ -169,7 +197,7 @@ function render(snapshot) {
     const left=Math.max(0,Math.ceil(idleLeft));
     note=`若持续空闲，${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} 后自动卸载`;
   } else if (status==='off') {
-    note=finite(release)?`卸载后整卡显存净下降 ${Math.round(release).toLocaleString('zh-CN')} MiB`:state.measuring?'模型已停止，正在读取显存。':'仅在手动启动时加载模型。';
+    note=finite(release)?`卸载后整卡显存净下降 ${Math.round(release).toLocaleString('zh-CN')} MiB`:state.measuring?'模型已停止，正在读取显存。':'启动后监听所有 IPv4 网卡，API 无需认证。';
   } else if (status==='error') note='启动失败，请查看「运行监控」中的日志。';
   else if (status==='external') note='此端口已被占用，请在系统设置中更换。';
   else if (status==='loading') note='正在加载并验证模型，冷启动可能需要几分钟。';

@@ -157,7 +157,18 @@ td:first-child { font-weight:500; color:var(--text) }
 footer { padding:0 var(--pad); font-size:13px; border-top:1px solid var(--line); color:var(--muted); background:#151515; gap:10px }
 footer span { gap:9px }
 footer code { color:#d3d3d3; line-height:1.5 }
-footer .alias { border-left:1px solid #444; padding-left:19px; margin-left:5px }
+footer .divider { border-left:1px solid #444; padding-left:16px; margin-left:6px }
+#addresses { height:32px; padding:0 10px }
+#addresses svg { width:14px; transform:rotate(180deg) }
+body:has(#network:popover-open) #addresses { color:var(--text); border-color:#aaa }
+body:has(#network:popover-open) #addresses svg { transform:none }
+#network { position:fixed; inset:auto var(--pad) calc(var(--foot) + 6px) auto; margin:0; width:530px; padding:20px; color:var(--text); background:#222; border:1px solid #535353; border-radius:10px; box-shadow:0 10px 36px #0009 }
+#network p { color:var(--soft); margin-top:8px }
+#adapters { margin-block:16px; max-height:48vh; overflow:auto; font-size:13px }
+#adapters>div { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:14px; padding:8px 4px; border-top:1px solid var(--edge) }
+#adapters>div:last-child { border-bottom:1px solid var(--edge) }
+#adapters span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#adapters button { height:30px; padding-inline:10px }
 [data-action=copy] { padding:0; width:30px; height:30px; background:transparent; border-color:transparent; color:#bdbdbd }
 [data-action=test] { margin-left:auto; height:32px }
 #toast { position:fixed; z-index:4; bottom:calc(var(--foot) + 12px); left:50%; transform:translateX(-50%); max-width:72vw; background:#333; border:1px solid #565656; color:white; border-radius:8px; box-shadow:0 5px 24px #0008; padding:8px 16px; font-size:13px; text-wrap:pretty; overflow-wrap:anywhere; pointer-events:none }

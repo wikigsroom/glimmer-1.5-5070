@@ -95,7 +95,7 @@
     </section>
     <section id="settings" class="sheet" aria-label="系统设置" hidden>
       <h1>系统设置</h1>
-      <form id="portForm" novalidate><label for="port">本地 API 端口<small id="portHint">停止模型后可修改端口。</small></label><input type="number" id="port" required min="1024" max="65535" aria-describedby="portHint" disabled><button id="savePort" disabled>保存端口</button></form>
+      <form id="portForm" novalidate><label for="port">API 端口<small id="portHint">卸载模型后可修改端口。</small><small>启动后监听所有 IPv4 网卡。API 无需认证，请用防火墙限制访问来源。</small></label><input type="number" id="port" required min="1024" max="65535" aria-describedby="portHint" disabled><button id="savePort" disabled>保存端口</button></form>
       <label><span>登录时启动<small>登录 Windows 后进入系统托盘，不自动加载模型。</small></span><input type="checkbox" role="switch" id="autostart" disabled></label>
       <label><span>窗口置顶<small>将面板保持在其他窗口上方。</small></span><input type="checkbox" role="switch" id="top" disabled></label>
       <div><span>退出应用<small>关闭窗口会保留托盘和服务。完全退出会卸载本应用启动的模型。</small></span><button data-action="quit">完全退出</button></div>
@@ -106,15 +106,24 @@
       <h2>运行预设对照</h2>
       <table><thead><tr><th>预设</th><th>原名称</th><th>上下文</th><th>用途与区别</th></tr></thead><tbody id="guide"></tbody></table>
       <p>256K 和 128K 是上下文上限，包含输入与输出。四路指最多同时处理四个请求，共用同一份容量。</p>
-      <p>本地推理控制面板，非 Meta 官方应用。API 只监听本机，无身份验证，请勿转发到公网。</p>
+      <p>日常加速的输入包括模板、工具、历史和图像。设置 max_tokens = 8192 时，快速路径最多允许 24,064 个输入词元。经常读超长文档请手动选择「长文处理」。</p>
+      <p>本地推理控制面板，非 Meta 官方应用。API 监听所有 IPv4 网卡，无身份验证，请勿暴露到公网。</p>
     </section>
   </main>
   <footer>
-    <span><svg><use href="#link"/></svg>本地 API</span><code id="url"></code>
-    <button data-action="copy" aria-label="复制 API 地址" title="复制 API 地址"><svg><use href="#copy"/></svg></button>
-    <span class="alias">模型名 <code>muse-local</code></span>
+    <span><svg><use href="#link"/></svg><span id="bindLabel">监听设置</span><code id="bind"></code></span>
+    <span class="divider">本机 <code id="url"></code></span>
+    <button data-action="copy" aria-label="复制本机 API 地址" title="复制本机 API 地址"><svg><use href="#copy"/></svg></button>
+    <button id="addresses" popovertarget="network" disabled>局域网地址<svg><use href="#down"/></svg></button>
+    <span class="divider">模型名 <code>muse-local</code></span>
     <button data-action="test" disabled><svg><use href="#pulse"/></svg>测试连接</button>
   </footer>
+  <div id="network" popover aria-labelledby="networkTitle">
+    <h2 id="networkTitle">局域网连接地址</h2>
+    <p>在其他设备上，填写与该设备互通的网卡地址。不要填写 0.0.0.0。</p>
+    <div id="adapters" aria-live="polite"></div>
+    <p>模型就绪后，所有 IPv4 网卡都可接收请求。API 无需认证，请仅允许可信设备访问。</p>
+  </div>
   <div id="toast" role="status" hidden></div>
   <dialog aria-labelledby="confirmTitle" aria-describedby="warning">
     <h2 id="confirmTitle"></h2><p id="warning"></p>
