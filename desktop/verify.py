@@ -25,22 +25,47 @@ def link_or_copy(source, dest):
     return shutil.copy2(source, dest)
 
 
+def file_access(path):
+    """Read only the Windows DACL, independent of shell modules and working directory."""
+    import ctypes as ct
+    from ctypes import wintypes as wt
+
+    security = ct.WinDLL('advapi32', use_last_error=True)
+    free = ct.WinDLL('kernel32').LocalFree
+    free.argtypes, free.restype = [ct.c_void_p], ct.c_void_p
+    SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, SE_DACL_PROTECTED = 1, 4, 0x1000
+    descriptor, text = ct.c_void_p(), ct.c_wchar_p()
+    error = security.GetNamedSecurityInfoW(str(path), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                                          None, None, None, None, ct.byref(descriptor))
+    if error:
+        raise ct.WinError(error)
+    try:
+        flags, revision = wt.WORD(), wt.DWORD()
+        if not security.GetSecurityDescriptorControl(descriptor, ct.byref(flags), ct.byref(revision)):
+            raise ct.WinError(ct.get_last_error())
+        if not security.ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                descriptor, 1, DACL_SECURITY_INFORMATION, ct.byref(text), None):
+            raise ct.WinError(ct.get_last_error())
+        return bool(flags.value & SE_DACL_PROTECTED), text.value
+    finally:
+        free(text)
+        free(descriptor)
+
+
 def check_launcher():
     # An elevated build or test can run an EXE that ordinary Explorer cannot read.
     # Compare only access rules (not the owner) with an adjacent Electron dependency.
-    powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    script = r'''
-$ErrorActionPreference = 'Stop'
-$exe = Get-Acl -LiteralPath '.\MUSE Desktop.exe'
-$dll = Get-Acl -LiteralPath '.\dxcompiler.dll'
-$section = [System.Security.AccessControl.AccessControlSections]::Access
-if ($exe.AreAccessRulesProtected -or
-    $exe.GetSecurityDescriptorSddlForm($section) -ne $dll.GetSecurityDescriptorSddlForm($section)) {
-    throw 'MUSE Desktop.exe must inherit the same access rules as the installed Electron DLL. Rebuild before distribution.'
-}
-Write-Output 'Launcher permissions match the adjacent Electron DLL (inherited).'
-'''
-    subprocess.run([powershell, '-NoProfile', '-NonInteractive', '-Command', script], cwd=out, check=True)
+    try:
+        protected, launcher = file_access(out / 'MUSE Desktop.exe')
+        _, dependency = file_access(out / 'dxcompiler.dll')
+        if protected or not launcher or launcher != dependency:
+            raise RuntimeError('Launcher must inherit the same permissions as the adjacent DLL. '
+                               f'Protected: {protected}; equal DACLs: {launcher == dependency}.')
+    except (OSError, RuntimeError) as exc:
+        if os.environ.get('GITHUB_ACTIONS') == 'true':
+            print(f'::error::Launcher permissions: {exc}', flush=True)
+        raise
+    print('Launcher permissions match the adjacent Electron DLL (inherited).')
 
 
 def verify(load):
