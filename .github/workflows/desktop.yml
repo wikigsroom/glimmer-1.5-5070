@@ -3,33 +3,116 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/**', '.github/workflows/desktop.yml']
+    tags: ['desktop-v1.2.1']
+    paths: ['desktop/**', '.github/README.md', '.github/workflows/desktop.yml']
+
 permissions:
   contents: read
+
 jobs:
   package:
     runs-on: windows-latest
+    timeout-minutes: 25
+    outputs:
+      sha256: ${{ steps.verify.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
           architecture: x64
-      - run: python -m pip install Pillow==12.3.0 resvg-py==0.6.0
-      - run: python -B desktop/build.py
-      - name: Check installed launcher inherits normal directory permissions
-        run: python -B desktop/verify.py --launcher-only
-      - name: Check embedded engine and JavaScript syntax
+      - name: Check source, frozen inputs and tag
         shell: pwsh
         run: |
-          '{"action":"shutdown"}' | & '.\MUSE Desktop\python\python.exe' -B -X utf8 -u '.\MUSE Desktop\engine.py' 18080
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = (Get-Content desktop/app/package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "desktop-v$version") {
+            throw 'Tag must match desktop/app/package.json'
+          }
           foreach ($script in (Get-ChildItem desktop/app/*.js, desktop/smoke.cjs)) {
             node --check $script.FullName
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
-      - uses: actions/upload-artifact@v4
+          python -B -X utf8 tools/verify_freeze.py
+      - run: python -m pip install Pillow==12.3.0 resvg-py==0.6.0
+      - name: Build ZIP, extract and test launcher, bundled workers and setup
+        run: python -B -X utf8 desktop/release.py
+      - name: Record the tested ZIP digest
+        id: verify
+        shell: pwsh
+        run: |
+          $zip = @(Get-ChildItem output/release/*.zip -File)
+          if ($zip.Count -ne 1) { throw 'Expected exactly one tested ZIP' }
+          $sha = (Get-FileHash $zip[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ((Get-Content ($zip[0].FullName + '.sha256') -Raw).TrimEnd() -cne "$sha  $($zip[0].Name)") {
+            throw 'Checksum mismatch'
+          }
+          "sha256=$sha" >> $env:GITHUB_OUTPUT
+          Copy-Item desktop/RELEASE.md output/release/
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: MUSE-Desktop-Windows-x64
-          path: 'MUSE Desktop/'
+          path: output/release/
+          compression-level: 0
           if-no-files-found: error
+
+  publish:
+    needs: package
+    if: >-
+      github.repository == 'wikigsroom/glimmer-1.5-5070' &&
+      github.event_name == 'push' && github.event.created && !github.event.deleted &&
+      github.ref == 'refs/tags/desktop-v1.2.1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: muse-release-${{ github.ref }}
+    steps:
+      # Only transfer the tested artifact from this run. Never execute its contents.
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: MUSE-Desktop-Windows-x64
+          path: release
+      - name: Verify tag, main and package; publish a new stable release
+        shell: bash
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TESTED_SHA: ${{ needs.package.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#desktop-v}"
+          zip="MUSE-Desktop-$version-win-x64.zip"
+          api="repos/$GH_REPO"
+          check_refs() {
+            test "$(gh api "$api/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+            test "$(gh api "$api/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
+          }
+          check_refs
+          test -s RELEASE.md && test -s "$zip" && test -s "$zip.sha256"
+          [[ "$TESTED_SHA" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$TESTED_SHA" "$zip" | cmp - "$zip.sha256"
+          sha256sum --check --strict "$zip.sha256"
+          existing=$(gh api --paginate "$api/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$tag" <<< "$existing"; then
+            echo 'Refusing to replace an existing release or draft' >&2
+            exit 1
+          fi
+          gh release create "$tag" --verify-tag --target "$GITHUB_SHA" --draft \
+            --title "MUSE Desktop $version · Windows x64" --notes-file RELEASE.md "$zip" "$zip.sha256"
+          id=$(gh api "$api/releases?per_page=100" | jq -er --arg tag "$tag" \
+            '[.[] | select(.tag_name == $tag and .draft)] | select(length == 1) | .[0].id')
+          # Inspect only GitHub metadata, never retrieve uploaded release assets.
+          gh api "$api/releases/$id" > metadata.json
+          for file in "$zip" "$zip.sha256"; do
+            sha=$(sha256sum "$file" | cut -d' ' -f1)
+            jq -e --arg name "$file" --arg sha "sha256:$sha" --argjson size "$(stat -c %s "$file")" \
+              '.draft and (.assets | length == 2) and any(.assets[]; .name == $name and
+               .state == "uploaded" and .size == $size and .digest == $sha)' metadata.json
+          done
+          check_refs
+          gh api --method PATCH "$api/releases/$id" -F draft=false -F prerelease=false -f make_latest=true \
+            --jq '{html_url,tag_name,draft,prerelease,assets:[.assets[] | {name,size,digest}]}'

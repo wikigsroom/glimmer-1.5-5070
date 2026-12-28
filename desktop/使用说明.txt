@@ -1,0 +1,34 @@
+MUSE Desktop 1.2.1 | Windows x64
+
+请先将整个 ZIP 解压到自己可写的本机短路径（例如 D:\MUSE）。不要在压缩包中直接运行，也不要只拷贝 EXE。程序未做代码签名；请从项目的 GitHub Release 获取并核对 SHA-256。无需以管理员身份运行。
+
+安全提示
+启动模型后，所有桌面预设都监听 0.0.0.0，即所有 IPv4 网卡，包含 VPN 和虚拟网卡。API 无身份验证，使用明文 HTTP。请用 Windows 防火墙限制可信来源，不要向公网开放端口。程序不会替你修改防火墙。关闭窗口仅返回托盘；需要停止服务时请卸载模型或完全退出。
+
+首次使用
+1. 要求 Windows 11 x64、支持 AVX2 和 AVX-VNNI 的处理器、支持 CUDA 13.5 的 NVIDIA 驱动，以及可用的 nvidia-smi.exe 和新版 curl.exe（支持 %header{content-range}）。参考配置：RTX 5070 12 GB、32 GB 内存、系统管理的分页文件。构建 MAX 还需 Git for Windows（git.exe 在 PATH）。已含 Python 和面板运行环境。
+2. 阅读下方上游条款。双击根目录 Setup-MUSE.cmd。输入 1 安装官方引擎并编译日常加速 MAX（推荐，建议预留 40 GiB）；输入 2 只装官方引擎，不编译（建议预留 25 GiB）。直接回车取消。两种安装都会联网下载并校验 Fit 主模型和 Q8 视觉投影（合计约 13.68 GB），另需引擎和所选工具链。安装不会启动推理。
+3. 安装完成后，双击 MUSE Desktop\MUSE Desktop.exe。选 1 的用户使用「日常加速（推荐）」；选 2 的用户请先切换到「原版引擎」或「长文处理」。点击「启动模型」，冷启动可能需要数分钟，待「已就绪」后可以测试连接。
+4. 默认本机基址 http://127.0.0.1:18080/v1，模型名 muse-local。其他设备使用底栏「局域网地址」列出的可达网卡地址，不要将 0.0.0.0 作为客户端地址。面板可常驻托盘，模型按需手动加载，默认空闲 15 分钟后卸载。请求不会自动唤醒模型。
+
+预设选择
+日常加速：单路 256K。显式传入正的 max_tokens，且全部已分词输入（含模板、工具、历史和图片）+ max_tokens + 512 ≤ 32768 时，在空槽且 GPU 缓冲可用的情况下走 32K 快速路径。例如 max_tokens=8192 时最多输入 24,064 个词元。否则使用完整 256K CPU KV，不自动切换预设。
+长文处理：长输入或长输出。原版引擎：官方后端。标准单路：独占单路，不跨请求缓存。并发加速、自动分配：四路共享 256K。纯文本并发：四路共享 128K，不支持图片。完整说明见面板「关于」。
+
+已有同版本推理环境
+在托盘选择「完全退出」。备份旧程序，将包内 MUSE Desktop 整个文件夹替换到原项目根目录下，保留原来的 tools、runtime、downloads、vision、模型和 desktop-data。已有对应引擎和权重时不必重装。不要把新版文件夹嵌套在旧的 MUSE Desktop 文件夹内。升级不会强制更改已保存的预设。
+
+故障处理
+下载中断时检查网络、磁盘空间和 PATH 后重新运行安装程序。校验失败或文件冲突时不要跳过校验，请保留原目录并在干净目录重试。资源守卫不通过时检查可用内存、提交余量、显存和温度。端口占用时先停止已有服务，或在系统设置修改端口。不要同时运行两个安装程序。
+
+来源及许可
+本项目不是 Meta 官方应用。图标来源：https://cdn.simpleicons.org/meta/222222
+Electron 与 Chromium 许可见 MUSE Desktop\LICENSE、LICENSES.chromium.html；Python 许可见 MUSE Desktop\python\LICENSE.txt。补丁对应上游许可见 notices。模型、投影、推理引擎、编译工具链和驱动并未打入此 ZIP；请查阅并遵守各自上游条款：
+https://huggingface.co/ahpah/Muse-Glimmer-1.5-30B-Uncensored-Smart-12GB-GGUF
+https://huggingface.co/ggml-org/Muse-Glimmer-1.5-30B-GGUF
+https://github.com/ggml-org/llama.cpp/releases/tag/b13581
+https://developer.nvidia.com/cuda-toolkit-eula
+https://github.com/mstorsjo/llvm-mingw
+https://cmake.org/licensing/
+https://pypi.org/project/ninja/1.13.0/
+项目说明与源码：https://github.com/wikigsroom/glimmer-1.5-5070/tree/desktop-v1.2.1/desktop

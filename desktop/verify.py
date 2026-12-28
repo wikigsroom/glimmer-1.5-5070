@@ -52,12 +52,14 @@ def file_access(path):
         free(descriptor)
 
 
-def check_launcher():
+def check_launcher(folder=None):
+    if folder is None:
+        folder = out
     # An elevated build or test can run an EXE that ordinary Explorer cannot read.
     # Compare only access rules (not the owner) with an adjacent Electron dependency.
     try:
-        protected, launcher = file_access(out / 'MUSE Desktop.exe')
-        _, dependency = file_access(out / 'dxcompiler.dll')
+        protected, launcher = file_access(folder / 'MUSE Desktop.exe')
+        _, dependency = file_access(folder / 'dxcompiler.dll')
         if protected or not launcher or launcher != dependency:
             raise RuntimeError('Launcher must inherit the same permissions as the adjacent DLL. '
                                f'Protected: {protected}; equal DACLs: {launcher == dependency}.')
@@ -72,7 +74,7 @@ def verify(load):
     for file in (base / 'app').iterdir():
         if file.is_file() and file.read_bytes() != (main.parent / file.name).read_bytes():
             raise RuntimeError(f'Rebuild first: packaged {file.name} differs from source')
-    for script in ('engine.py', 'telemetry.py'):
+    for script in ('engine.py', 'telemetry.py', 'setup_muse.py'):
         if (base / script).read_bytes() != (out / script).read_bytes():
             raise RuntimeError(f'Rebuild first: packaged {script} differs from source')
     def check_port_free():

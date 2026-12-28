@@ -89,6 +89,13 @@ def worker(profile, port):
     if sys.stdin.readline().strip() != 'go':
         return 1
     try:
+        if (ROOT / 'Setup-MUSE.cmd').is_file():
+            if not mm256.MODELFILE.is_file() or not (start_smax.DEST / 'llama-server.exe').is_file():
+                raise RuntimeError('尚未安装模型或引擎，请先运行根目录的 Setup-MUSE.cmd')
+            if profile != '128k' and not (mm256.PROJ.is_file() and mm256.RECEIPT.is_file()):
+                raise RuntimeError('缺少视觉投影或校验记录，请运行 Setup-MUSE.cmd 补齐')
+            if profile == 'max' and not (ROOT / 'runtime/muse-max1-b13581/llama-server.exe').is_file():
+                raise RuntimeError('请运行 Setup-MUSE.cmd 选 1 构建 MAX，或切换到「原版引擎」')
         cmd, env = plan(profile, port, mm256.available())
         if occupied(port):
             raise RuntimeError('端口被占用')

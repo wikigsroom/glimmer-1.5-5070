@@ -20,8 +20,6 @@ base = Path(__file__).resolve().parent
 root = base.parent
 cache = root / 'output'
 out = root / 'MUSE Desktop'
-app = out / 'resources/app'
-exe = out / 'MUSE Desktop.exe'
 name = 'electron-v45.6.0-win32-x64.zip'
 electron_sha = 'db3d574a51ccedc5b113002b364a9f5d89def2764dc42f9c3bbcf4fb49759ce9'
 rcedit_sha = 'a5c469283ea9d55727eef46a27a0d57a0beae58f262b697545f1491c2cf56d0b'
@@ -38,7 +36,7 @@ def fetch(path, url, expected):
     return path
 
 
-def artwork():
+def artwork(app):
     # Simple Icons Meta (https://cdn.simpleicons.org/meta/222222). Preserve aspect ratio.
     svg = (base / 'meta.svg').read_text(encoding='utf-8')
     raw = resvg_py.svg_to_bytes(svg_string=svg, width=840, height=840, skip_system_fonts=True)
@@ -51,7 +49,7 @@ def artwork():
     icon.save(app / 'muse.ico', sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
 
 
-def brand(archive, tools):
+def brand(archive, tools, app, exe):
     info = json.loads((app / 'package.json').read_text(encoding='utf-8'))
     version = info['version']
     with tempfile.TemporaryDirectory(dir=cache) as tmp:
@@ -84,7 +82,7 @@ def brand(archive, tools):
     print(f'{exe}  v{version}', flush=True)
 
 
-def bundle_python():
+def bundle_python(out):
     py = out / 'python'
     py.mkdir(exist_ok=True)
     prefix = Path(sys.base_prefix)
@@ -96,29 +94,32 @@ def bundle_python():
                         ignore=shutil.ignore_patterns('site-packages', '__pycache__', 'test', 'tests',
                                                       'idlelib', 'ensurepip', 'tkinter', 'tcl*', 'tk86*',
                                                       '_tkinter*', '*.pdb'))
-    (py / 'python._pth').write_text('Lib\nDLLs\n.\n', encoding='ascii')
 
 
-def build(refresh=False):
+def build(refresh=False, destination=out):
+    app = destination / 'resources/app'
     cache.mkdir(exist_ok=True)
     cached = Path(os.environ['LOCALAPPDATA']) / 'electron/Cache'
     electron = fetch(next(cached.glob('*/' + name), cache / name),
                      'https://github.com/electron/electron/releases/download/v45.6.0/' + name, electron_sha)
     tools = fetch(cache / 'rcedit-4.0.1.tgz', 'https://registry.npmjs.org/rcedit/-/rcedit-4.0.1.tgz', rcedit_sha)
-    if refresh and not (out / 'python/python.exe').is_file():
+    if refresh and not (destination / 'python/python.exe').is_file():
         raise RuntimeError('Run the full build first')
     with zipfile.ZipFile(electron) as archive:
         if not refresh:
-            archive.extractall(out, [n for n in archive.namelist() if n not in ('electron.exe', 'resources/default_app.asar')])
-            bundle_python()
+            archive.extractall(destination, [n for n in archive.namelist() if n not in ('electron.exe', 'resources/default_app.asar')])
+            bundle_python(destination)
         app.mkdir(parents=True, exist_ok=True)
         for p in (base / 'app').iterdir():
             if p.is_file():
                 shutil.copy2(p, app)
-        for p in ['engine.py', 'telemetry.py']:
-            shutil.copy2(base / p, out)
-        artwork()
-        brand(archive, tools)
+        # The frozen bootstrap starts fresh Python subprocesses. Keep isolated mode,
+        # but make the packaged helpers importable there too, after the stdlib.
+        (destination / 'python/python._pth').write_text('Lib\nDLLs\n.\n../../tools\n', encoding='ascii')
+        for p in ['engine.py', 'telemetry.py', 'setup_muse.py']:
+            shutil.copy2(base / p, destination)
+        artwork(app)
+        brand(archive, tools, app, destination / 'MUSE Desktop.exe')
 
 
 if __name__ == '__main__':
