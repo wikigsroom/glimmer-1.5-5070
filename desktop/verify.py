@@ -25,6 +25,24 @@ def link_or_copy(source, dest):
     return shutil.copy2(source, dest)
 
 
+def check_launcher():
+    # An elevated build or test can run an EXE that ordinary Explorer cannot read.
+    # Compare only access rules (not the owner) with an adjacent Electron dependency.
+    powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    script = r'''
+$ErrorActionPreference = 'Stop'
+$exe = Get-Acl -LiteralPath '.\MUSE Desktop.exe'
+$dll = Get-Acl -LiteralPath '.\dxcompiler.dll'
+$section = [System.Security.AccessControl.AccessControlSections]::Access
+if ($exe.AreAccessRulesProtected -or
+    $exe.GetSecurityDescriptorSddlForm($section) -ne $dll.GetSecurityDescriptorSddlForm($section)) {
+    throw 'MUSE Desktop.exe must inherit the same access rules as the installed Electron DLL. Rebuild before distribution.'
+}
+Write-Output 'Launcher permissions match the adjacent Electron DLL (inherited).'
+'''
+    subprocess.run([powershell, '-NoProfile', '-NonInteractive', '-Command', script], cwd=out, check=True)
+
+
 def verify(load):
     for file in (base / 'app').iterdir():
         if file.is_file() and file.read_bytes() != (main.parent / file.name).read_bytes():
@@ -63,5 +81,10 @@ def verify(load):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--load-test', action='store_true', help='Load, test and unload the default model')
-    verify(parser.parse_args().load_test)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--load-test', action='store_true', help='Load, test and unload the default model')
+    mode.add_argument('--launcher-only', action='store_true', help='Only compare installed EXE and DLL access rules')
+    args = parser.parse_args()
+    check_launcher()
+    if not args.launcher_only:
+        verify(args.load_test)

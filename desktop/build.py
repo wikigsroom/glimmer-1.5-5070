@@ -10,6 +10,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.request
+import uuid
 import zipfile
 
 from PIL import Image, ImageDraw
@@ -68,7 +69,18 @@ def brand(archive, tools):
                            'CompanyName': 'MUSE Desktop'}.items():
             args += ['--set-version-string', key, value]
         subprocess.run(args, check=True)
-        fresh.replace(exe)
+        # Moving fresh out of a private TemporaryDirectory preserves its restricted
+        # Windows ACL. Create a new file in the install directory instead. Never
+        # truncate an existing EXE: that would keep its old ACL on refresh.
+        staged = exe.with_name(f'.muse-{uuid.uuid4().hex}.tmp')
+        with fresh.open('rb') as source:
+            dest = staged.open('xb')
+            try:
+                with dest:
+                    shutil.copyfileobj(source, dest)
+                staged.replace(exe)
+            finally:
+                staged.unlink(missing_ok=True)
     print(f'{exe}  v{version}', flush=True)
 
 
