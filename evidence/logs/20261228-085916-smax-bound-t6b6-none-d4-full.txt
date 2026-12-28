@@ -1,0 +1,46 @@
+71: 0.00.959.546 I llama_model_loader: - type  f32:  313 tensors
+72: 0.00.959.546 I llama_model_loader: - type q8_0:  105 tensors
+73: 0.00.959.547 I llama_model_loader: - type q5_K:    1 tensors
+74: 0.00.959.547 I llama_model_loader: - type iq2_xxs:   72 tensors
+75: 0.00.959.547 I llama_model_loader: - type iq2_xs:   22 tensors
+76: 0.00.959.548 I llama_model_loader: - type iq3_xxs:   38 tensors
+77: 0.00.959.548 I llama_model_loader: - type iq3_s:  100 tensors
+78: 0.00.959.548 I llama_model_loader: - type iq2_s:   44 tensors
+79: 0.00.959.548 I llama_model_loader: - type iq4_xs:   36 tensors
+81: 0.00.959.553 I print_info: file type   = Q3_K - Medium
+82: 0.00.959.557 I print_info: file size   = 10.81 GiB (3.33 BPW) 
+139: 0.01.236.683 I print_info: model params          = 27.85 B
+155: 0.01.450.543 I load_tensors: offloaded 53/53 layers to GPU
+156: 0.01.450.550 I load_tensors:        CUDA0 model buffer size =  9707.85 MiB
+157: 0.01.450.552 I load_tensors:    CUDA_Host model buffer size =  1362.69 MiB
+161: 3.05.843.556 I llama_context: n_seq_max             = 1
+162: 3.05.843.557 I llama_context: n_ctx                 = 262144
+165: 3.05.843.558 I llama_context: n_ubatch              = 128
+178: 3.06.422.680 I llama_kv_cache:        CPU KV buffer size =  1768.00 MiB
+179: 3.06.422.690 I llama_kv_cache: size = 1768.00 MiB (262144 cells,  13 layers,  1/1 seqs), K (q8_0):  884.00 MiB, V (q8_0):  884.00 MiB
+184: 3.06.453.376 I llama_kv_cache:        CPU KV buffer size =    46.62 MiB
+185: 3.06.453.394 I llama_kv_cache: size =   46.62 MiB (  2304 cells,  39 layers,  1/1 seqs), K (q8_0):   23.31 MiB, V (q8_0):   23.31 MiB
+196: 3.06.500.402 I sched_reserve: graph: nodes = 2797, splits = 314, input objects = 4, input tensors = 12
+236: 4.11.954.200 I spec common_specu: - n_match=24, n_max=4, n_min=3
+240: 4.11.954.240 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 262144
+241: 4.11.954.258 I srv    load_model: prompt cache is disabled - use `--cache-ram N` to enable it
+243: 4.11.954.259 I srv    load_model: context checkpoints disabled
+252: Reasoning strength: 512.
+273: 4.14.350.647 I llama_kv_cache:      CUDA0 KV buffer size =   221.01 MiB
+274: 4.14.350.656 I llama_kv_cache: size =  221.00 MiB ( 32768 cells,  13 layers,  1/1 seqs), K (q8_0):  110.50 MiB, V (q8_0):  110.50 MiB
+279: 4.14.353.514 I llama_kv_cache:      CUDA0 KV buffer size =    46.65 MiB
+280: 4.14.353.521 I llama_kv_cache: size =   46.62 MiB (  2304 cells,  39 layers,  1/1 seqs), K (q8_0):   23.31 MiB, V (q8_0):   23.31 MiB
+284: 4.14.355.289 I srv  launch_slot_: MUSE_ROUTE kv=cuda32768 input=191 limit=512 margin=512 ctx=262144
+298: 4.14.360.853 I sched_reserve: graph: nodes = 2797, splits = 2, input objects = 4, input tensors = 12
+309: 4.25.559.724 I slot print_timing: id  0 | task 1 | draft acceptance = 0.75000 (   12 accepted /    16 generated), mean len =  4.00
+318: 4.25.608.494 I srv  launch_slot_: MUSE_ROUTE kv=cuda32768 input=181 limit=512 margin=512 ctx=262144
+338: 4.36.917.238 I slot print_timing: id  0 | task 502 | draft acceptance = 0.50000 (    4 accepted /     8 generated), mean len =  3.00
+347: 4.36.980.282 I srv  launch_slot_: MUSE_ROUTE kv=cuda32768 input=186 limit=512 margin=512 ctx=262144
+374: 4.48.416.344 I srv  launch_slot_: MUSE_ROUTE kv=cuda32768 input=182 limit=2048 margin=512 ctx=262144
+391: 4.50.212.377 I slot print_timing: id  0 | task 1524 | draft acceptance = 0.62500 (    5 accepted /     8 generated), mean len =  3.50
+400: 4.50.265.863 I srv  launch_slot_: MUSE_ROUTE kv=cuda32768 input=184 limit=2048 margin=512 ctx=262144
+418: 4.54.459.008 I slot print_timing: id  0 | task 1599 | draft acceptance = 0.87500 (   14 accepted /    16 generated), mean len =  4.50
+427: 4.54.513.537 I srv  launch_slot_: MUSE_ROUTE kv=cuda32768 input=183 limit=4096 margin=512 ctx=262144
+455: 5.29.946.345 I slot print_timing: id  0 | task 1781 | draft acceptance = 0.95270 (  282 accepted /   296 generated), mean len =  4.81
+464: 5.29.997.772 I srv  launch_slot_: MUSE_ROUTE kv=cuda32768 input=196 limit=4096 margin=512 ctx=262144
+489: 5.55.771.596 I slot print_timing: id  0 | task 3334 | draft acceptance = 0.93304 (  209 accepted /   224 generated), mean len =  4.73

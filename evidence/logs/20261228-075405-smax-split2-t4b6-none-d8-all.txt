@@ -1,0 +1,94 @@
+71: 0.00.786.598 I llama_model_loader: - type  f32:  313 tensors
+72: 0.00.786.598 I llama_model_loader: - type q8_0:  105 tensors
+73: 0.00.786.599 I llama_model_loader: - type q5_K:    1 tensors
+74: 0.00.786.599 I llama_model_loader: - type iq2_xxs:   72 tensors
+75: 0.00.786.599 I llama_model_loader: - type iq2_xs:   22 tensors
+76: 0.00.786.600 I llama_model_loader: - type iq3_xxs:   38 tensors
+77: 0.00.786.600 I llama_model_loader: - type iq3_s:  100 tensors
+78: 0.00.786.600 I llama_model_loader: - type iq2_s:   44 tensors
+79: 0.00.786.601 I llama_model_loader: - type iq4_xs:   36 tensors
+81: 0.00.786.605 I print_info: file type   = Q3_K - Medium
+82: 0.00.786.608 I print_info: file size   = 10.81 GiB (3.33 BPW) 
+139: 0.01.004.261 I print_info: model params          = 27.85 B
+155: 0.01.228.678 I load_tensors: offloaded 53/53 layers to GPU
+156: 0.01.228.683 I load_tensors:        CUDA0 model buffer size =  9707.85 MiB
+157: 0.01.228.684 I load_tensors:    CUDA_Host model buffer size =  1362.69 MiB
+161: 3.02.412.821 I llama_context: n_seq_max             = 1
+162: 3.02.412.823 I llama_context: n_ctx                 = 262144
+165: 3.02.412.824 I llama_context: n_ubatch              = 256
+178: 3.02.439.532 I MUSE_SPLIT il=3 kind=global device=CUDA0
+179: 3.02.440.019 I MUSE_SPLIT il=7 kind=global device=CUDA0
+180: 3.02.440.027 I MUSE_SPLIT il=11 kind=global device=CPU
+181: 3.02.440.039 I MUSE_SPLIT il=15 kind=global device=CPU
+182: 3.02.440.041 I MUSE_SPLIT il=19 kind=global device=CPU
+183: 3.02.440.046 I MUSE_SPLIT il=23 kind=global device=CPU
+184: 3.02.440.080 I MUSE_SPLIT il=27 kind=global device=CPU
+185: 3.02.440.085 I MUSE_SPLIT il=31 kind=global device=CPU
+186: 3.02.440.088 I MUSE_SPLIT il=35 kind=global device=CPU
+187: 3.02.440.092 I MUSE_SPLIT il=39 kind=global device=CPU
+188: 3.02.440.095 I MUSE_SPLIT il=43 kind=global device=CPU
+189: 3.02.440.097 I MUSE_SPLIT il=47 kind=global device=CPU
+190: 3.02.440.100 I MUSE_SPLIT il=51 kind=global device=CPU
+191: 3.03.028.756 I llama_kv_cache:        CPU KV buffer size =  1496.00 MiB
+192: 3.03.034.281 I llama_kv_cache:      CUDA0 KV buffer size =   272.00 MiB
+193: 3.03.034.298 I llama_kv_cache: size = 1768.00 MiB (262144 cells,  13 layers,  1/1 seqs), K (q8_0):  884.00 MiB, V (q8_0):  884.00 MiB
+199: 3.03.051.173 I MUSE_SPLIT il=0 kind=swa device=CUDA0
+200: 3.03.051.184 I MUSE_SPLIT il=1 kind=swa device=CUDA0
+201: 3.03.051.188 I MUSE_SPLIT il=2 kind=swa device=CUDA0
+202: 3.03.051.195 I MUSE_SPLIT il=4 kind=swa device=CUDA0
+203: 3.03.051.197 I MUSE_SPLIT il=5 kind=swa device=CUDA0
+204: 3.03.051.200 I MUSE_SPLIT il=6 kind=swa device=CUDA0
+205: 3.03.051.203 I MUSE_SPLIT il=8 kind=swa device=CUDA0
+206: 3.03.051.205 I MUSE_SPLIT il=9 kind=swa device=CUDA0
+207: 3.03.051.207 I MUSE_SPLIT il=10 kind=swa device=CUDA0
+208: 3.03.051.209 I MUSE_SPLIT il=12 kind=swa device=CUDA0
+209: 3.03.051.211 I MUSE_SPLIT il=13 kind=swa device=CUDA0
+210: 3.03.051.213 I MUSE_SPLIT il=14 kind=swa device=CUDA0
+211: 3.03.051.216 I MUSE_SPLIT il=16 kind=swa device=CUDA0
+212: 3.03.051.218 I MUSE_SPLIT il=17 kind=swa device=CUDA0
+213: 3.03.051.219 I MUSE_SPLIT il=18 kind=swa device=CUDA0
+214: 3.03.051.222 I MUSE_SPLIT il=20 kind=swa device=CUDA0
+215: 3.03.051.223 I MUSE_SPLIT il=21 kind=swa device=CUDA0
+216: 3.03.051.226 I MUSE_SPLIT il=22 kind=swa device=CUDA0
+217: 3.03.051.228 I MUSE_SPLIT il=24 kind=swa device=CUDA0
+218: 3.03.051.230 I MUSE_SPLIT il=25 kind=swa device=CUDA0
+219: 3.03.051.232 I MUSE_SPLIT il=26 kind=swa device=CUDA0
+220: 3.03.051.233 I MUSE_SPLIT il=28 kind=swa device=CUDA0
+221: 3.03.051.235 I MUSE_SPLIT il=29 kind=swa device=CUDA0
+222: 3.03.051.237 I MUSE_SPLIT il=30 kind=swa device=CUDA0
+223: 3.03.051.240 I MUSE_SPLIT il=32 kind=swa device=CUDA0
+224: 3.03.051.242 I MUSE_SPLIT il=33 kind=swa device=CUDA0
+225: 3.03.051.243 I MUSE_SPLIT il=34 kind=swa device=CUDA0
+226: 3.03.051.245 I MUSE_SPLIT il=36 kind=swa device=CUDA0
+227: 3.03.051.247 I MUSE_SPLIT il=37 kind=swa device=CUDA0
+228: 3.03.051.248 I MUSE_SPLIT il=38 kind=swa device=CUDA0
+229: 3.03.051.250 I MUSE_SPLIT il=40 kind=swa device=CUDA0
+230: 3.03.051.252 I MUSE_SPLIT il=41 kind=swa device=CUDA0
+231: 3.03.051.254 I MUSE_SPLIT il=42 kind=swa device=CUDA0
+232: 3.03.051.258 I MUSE_SPLIT il=44 kind=swa device=CUDA0
+233: 3.03.051.259 I MUSE_SPLIT il=45 kind=swa device=CUDA0
+234: 3.03.051.261 I MUSE_SPLIT il=46 kind=swa device=CUDA0
+235: 3.03.051.263 I MUSE_SPLIT il=48 kind=swa device=CUDA0
+236: 3.03.051.264 I MUSE_SPLIT il=49 kind=swa device=CUDA0
+237: 3.03.051.266 I MUSE_SPLIT il=50 kind=swa device=CUDA0
+238: 3.03.055.226 I llama_kv_cache:      CUDA0 KV buffer size =    46.65 MiB
+239: 3.03.055.231 I llama_kv_cache: size =   46.62 MiB (  2304 cells,  39 layers,  1/1 seqs), K (q8_0):   23.31 MiB, V (q8_0):   23.31 MiB
+250: 3.03.257.934 I sched_reserve: graph: nodes = 2797, splits = 57, input objects = 4, input tensors = 12
+290: 4.11.706.842 I spec common_specu: - n_match=24, n_max=8, n_min=3
+294: 4.11.719.718 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 262144
+295: 4.11.732.397 I srv    load_model: prompt cache is disabled - use `--cache-ram N` to enable it
+297: 4.11.732.401 I srv    load_model: context checkpoints disabled
+306: Reasoning strength: 512.
+347: 4.29.778.196 I slot print_timing: id  0 | task 1 | draft acceptance = 0.87500 (   14 accepted /    16 generated), mean len =  8.00
+377: 4.43.537.112 I slot print_timing: id  0 | task 500 | draft acceptance = 0.62500 (    5 accepted /     8 generated), mean len =  6.00
+430: 4.59.433.680 I slot print_timing: id  0 | task 1521 | draft acceptance = 0.75000 (    6 accepted /     8 generated), mean len =  7.00
+455: 5.04.100.063 I slot print_timing: id  0 | task 1595 | draft acceptance = 1.00000 (   16 accepted /    16 generated), mean len =  9.00
+530: 6.59.887.401 I slot print_timing: id  0 | task 1766 | draft acceptance = 0.85227 (  375 accepted /   440 generated), mean len =  7.82
+571: 7.36.945.513 I slot print_timing: id  0 | task 4715 | draft acceptance = 0.83333 (  120 accepted /   144 generated), mean len =  7.67
+620: 7.45.922.152 I slot print_timing: id  0 | task 5987 | draft acceptance = 0.68750 (   11 accepted /    16 generated), mean len =  6.50
+646: 7.50.593.993 I slot print_timing: id  0 | task 6234 | draft acceptance = 0.50000 (    8 accepted /    16 generated), mean len =  5.00
+696: 7.58.592.498 I slot print_timing: id  0 | task 6531 | draft acceptance = 0.12500 (    1 accepted /     8 generated), mean len =  2.00
+769: 8.12.444.798 I slot print_timing: id  0 | task 6988 | draft acceptance = 0.66667 (   16 accepted /    24 generated), mean len =  6.33
+799: 8.24.849.356 I slot print_timing: id  0 | task 7175 | draft acceptance = 0.87500 (   21 accepted /    24 generated), mean len =  8.00
+829: 8.35.554.261 I slot print_timing: id  0 | task 7275 | draft acceptance = 0.87500 (   49 accepted /    56 generated), mean len =  8.00
+1131: 16.02.146.864 I slot print_timing: id  0 | task 7347 | prompt processing, n_tokens =  37376, progress = 0.28, t = 445.87 s / 83.83 tokens per second

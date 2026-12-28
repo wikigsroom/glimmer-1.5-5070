@@ -1,0 +1,14 @@
+{
+  "runtime/muse-max1-b13581/ggml-base.dll": "1c21d3ea5619a5a239121cdb67a22dccc4256edc3ef4e5b54b593fb897eafe90",
+  "runtime/muse-max1-b13581/ggml-cpu.dll": "a6422dc4bdcd2a93a09f2564d3ec6d273eb6a187e3b20cefe1d1b1e08781dd8c",
+  "runtime/muse-max1-b13581/ggml-cuda.dll": "a08081c847132d34bdaa096cf8eccb2e38119831ce90910533409fa1f672c97d",
+  "runtime/muse-max1-b13581/ggml.dll": "7ba018ae186e99d90b4cc79f400820830f2baa12c66d7fde7cb93d66eb8f32ce",
+  "runtime/muse-max1-b13581/libc++.dll": "fc83b65b85a968cb94d0286ded745684281cac76b3974bfe305fa06fcd1508c1",
+  "runtime/muse-max1-b13581/libllama-common.dll": "826f7b405f17ca0367ec3c694fafafd0b50963dc994a94d5ca44e1399ab87b2c",
+  "runtime/muse-max1-b13581/libllama-server-impl.dll": "e9631b8aa75a4699b39a86cefd2388e694e8151daa1bda12f89d8b01affcbf5f",
+  "runtime/muse-max1-b13581/libllama.dll": "9ca738de37bb6fc33ff409cee10ce162edf4106e342e0c8d87bdb10535aa5f2e",
+  "runtime/muse-max1-b13581/libmtmd.dll": "2dbcccc9ecf59aafa5b8e789397c4296b0097188475ac2dc4874e075751962bf",
+  "runtime/muse-max1-b13581/libunwind.dll": "5ae61366d91c00382d6062f50c341f727fb7ca910fd1c72c3cc1d8423db15fb5",
+  "runtime/muse-max1-b13581/libwinpthread-1.dll": "7c8d6517ff0c3bf868f4cb60c8b46faeb44505ec2929436d550085c2ccde8478",
+  "runtime/muse-max1-b13581/llama-server.exe": "b9dbf311185d9fa0b69d5892f35d188d9bc46f6fa0ccbc9b7cb3afe0b8315795"
+}

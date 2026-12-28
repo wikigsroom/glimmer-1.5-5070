@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+# Maintain original bytes (including BOM/CRLF and diff context whitespace).
+evidence/*.csv -text whitespace=cr-at-eol
+evidence/logs/*.txt -whitespace
+patches/*.patch -text -whitespace
+notices/** -text -whitespace

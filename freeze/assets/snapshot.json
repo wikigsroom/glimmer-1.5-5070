@@ -1,0 +1,73 @@
+{
+  "repo": "ahpah/Muse-Glimmer-1.5-30B-Uncensored-Smart-12GB-GGUF",
+  "sha": "6e75f4ce8b4f46f3099f64071ebb69f49ff1dd0f",
+  "verified": "2026-12-27 03:06:59",
+  "files": [
+    {
+      "type": "file",
+      "oid": "3da06a9f43d93ff5b2c40a1b7f8aff0773886667",
+      "size": 1696,
+      "path": ".gitattributes"
+    },
+    {
+      "type": "file",
+      "oid": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "size": 11358,
+      "path": "LICENSE"
+    },
+    {
+      "type": "file",
+      "oid": "6c2a8ac1370ad1118ace82e1df78b0b1504ce04a",
+      "size": 11621442240,
+      "lfs": {
+        "oid": "9acb8fd60021e5030784491be4fd1cf94fbbe9d5b9a1e66d7f741e4669191365",
+        "size": 11621442240,
+        "pointerSize": 136
+      },
+      "xetHash": "ed36c8d8b8f1ff75ce238c8405023bc32fe92c143931b6fd20c9b124f648bca5",
+      "path": "Muse-Glimmer-1.5-30B-Uncensored-Smart-12GB-Fit.gguf"
+    },
+    {
+      "type": "file",
+      "oid": "02a172fadc79643578c5d8dd1186750c8da39676",
+      "size": 12072096704,
+      "lfs": {
+        "oid": "6b0b2085daa199d3d93d54d496989af2ffb2ab0ecfc1f38f1f379b2d1a4cac0b",
+        "size": 12072096704,
+        "pointerSize": 136
+      },
+      "xetHash": "8179664bc61a329f1aa382251d8d6208ef9081b8c0c4bcdeef1143dee76ba3e5",
+      "path": "Muse-Glimmer-1.5-30B-Uncensored-Smart-12GB-MaxQ.gguf"
+    },
+    {
+      "type": "file",
+      "oid": "696682df0c549561b49901b843b80ed31837b006",
+      "size": 8681,
+      "path": "README.md"
+    },
+    {
+      "type": "file",
+      "oid": "9076fee138e5659f9a129a6da9a108f16d1e175b",
+      "size": 239,
+      "path": "SHA256SUMS"
+    },
+    {
+      "type": "file",
+      "oid": "f87d458d51ebfca7353293e4d05d9dc2ce783d54",
+      "size": 13244,
+      "path": "recipe_smart_12gb_fit.txt"
+    },
+    {
+      "type": "file",
+      "oid": "94800628a0009881e5e4fbfa05e7cfdf9b5c68d5",
+      "size": 13241,
+      "path": "recipe_smart_12gb_maxq.txt"
+    },
+    {
+      "type": "file",
+      "oid": "fc42548d12feefb4c94707b3450d45ecdab53f25",
+      "size": 4113,
+      "path": "results.json"
+    }
+  ]
+}

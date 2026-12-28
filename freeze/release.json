@@ -1,0 +1,49 @@
+{
+  "project": "wikigsroom/glimmer-1.5-5070",
+  "frozen_at": "2026-12-28T14:47:55+08:00",
+  "timezone": "Asia/Taipei",
+  "tag": "freeze-20261228-144755-taipei",
+  "measured_dates_local": ["2026-12-27", "2026-12-28"],
+  "hardware": {
+    "os": "Windows 11 Pro x64",
+    "gpu": "NVIDIA GeForce RTX 5070 12 GB",
+    "nvidia_smi_total_mib": 12227,
+    "driver": "621.24",
+    "cuda_runtime": "13.5",
+    "cpu": "Intel Core i5-14400F (6P+4E, 16 threads)",
+    "ram": "32 GB DDR4-2400",
+    "model_storage": "USB HDD",
+    "late_stage_pagefile_mib": 32768,
+    "late_stage_commit_limit_mib": 65367
+  },
+  "engine": {
+    "source_tag": "b13581",
+    "source_commit": "50283ac0e2d0eb3ff3b7b12cbf24cb46ffad9abb",
+    "local_build_id": "50283ac0e-muse-max1",
+    "patch_sha256": "9c1e2a44c8f1e0832255e2ece1f9757e075f4ebc286a1a7114066ba56be627d1",
+    "compiler": "LLVM-MinGW UCRT x86_64 20261215, Clang 23.1.8",
+    "python": "3.12.14",
+    "cuda_plugin": "b13581 official Windows CUDA 13.5 dynamic backend"
+  },
+  "solo_max": {
+    "primary": "20261228-084559-smax-bound-t6b6-none-d4-all",
+    "restart": "20261228-085916-smax-bound-t6b6-none-d4-full",
+    "model": "Smart-12GB-Fit, mixed precision, 3.33 BPW",
+    "context": 262144,
+    "kv": "Q8_0 / Q8_0",
+    "vision": "Q8_0, up to 512 image tokens",
+    "reasoning": "xhigh",
+    "speculation": "ngram-mod 24/3/4",
+    "kv_route_env": "MUSE_BOUND_KV=1",
+    "gpu_cells": 32768,
+    "safety_margin": 512,
+    "max_bound_for_gpu": 32256,
+    "cross_request_kv": false
+  },
+  "local_artifacts_not_published": {
+    "MUSE-SOLO-MAX.zip": "ccb7be009455fe98d898924132c7c603c779891099e38b0cef014073d595ee45",
+    "MUSE-256K-PERF.zip": "5d8441cdbee55b3bc5a775523eb9338fe09cbe6dfec1c7b2778ebb35e70dd44e",
+    "MUSE-256K-XHigh.zip": "44e31e4f7782e0b25db92e8c30533019e1426299a33dd9f0e21bf3c38e843ab2",
+    "MUSE-128K-delivery-20261227.zip": "cef36755ba8b2bb18f7b70f8491c48742351897d511d2cdd341490e443e96f7c"
+  }
+}

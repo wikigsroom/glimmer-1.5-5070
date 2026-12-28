@@ -1,0 +1,2 @@
+# Only needed for generating test images, not for the offline audit.
+Pillow>=10.0,<14

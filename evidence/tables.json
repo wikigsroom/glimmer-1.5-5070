@@ -1,0 +1,57 @@
+{
+  "solo": {
+    "source": "SOLO-MAX-verified.csv",
+    "sha256": "4fa816a0d65252da5ecbe43b30ea7dcf34b5a715e3d1ffcc0d40bbfa0d719593",
+    "rows": 65
+  },
+  "perf": {
+    "source": "perf256-20261228-041535.csv",
+    "sha256": "91991a7bf86a967eab8083ec8d4d593f032c1ce51a0eadfe1f2a513f8db94da7",
+    "rows": 79
+  },
+  "xhigh": {
+    "source": "MM256-audit-20261227-235022.csv",
+    "sha256": "ca0e9d1558f30f3ee06d29eb92ca1e785db8281e297b8713b7dec287cccbb976",
+    "rows": 18
+  },
+  "context128": {
+    "source": "Q8-128K-20261227-181329.csv",
+    "sha256": "8d5f47523b5f341105fd07439b4a12e3dc68ea44e02a4b63a6caad20b7f668c9",
+    "rows": 58
+  },
+  "memory": {
+    "source": "memory-audit-20261227-153336.csv",
+    "sha256": "a414214ae78b0ab770468a6ccc23802b32beae488161e88f5cdbe6ebd5ccfb02",
+    "rows": 20
+  },
+  "speculation": {
+    "source": "spec-verified-20261227-143503.csv",
+    "sha256": "7ef4dda28fbf0faad821d695f44a3c50c26d7d15f5cc6422251d0c1cfdb63ba4",
+    "rows": 25
+  },
+  "draft-placement": {
+    "source": "spec-verified-20261227-150854.csv",
+    "sha256": "be9130e4ab3f376bb05c95eb0ea8ff9c92060af96606aabdefcaf8ccdd896c39",
+    "rows": 8
+  },
+  "shared32": {
+    "source": "Q8-shared32k-audit-20261227-072415-Fit-shared32k-q8-40slots.csv",
+    "sha256": "a2fca9f6e30eed2f89af92175b92e0e15108122adea06015454e56059c19c56a",
+    "rows": 13
+  },
+  "fixed32": {
+    "source": "32K-comparison-20261227-070559.csv",
+    "sha256": "aad85286dd54d0ba5aecb8c423757ea45e94e3fc06570d998c4b482bdd691aad",
+    "rows": 18
+  },
+  "scale": {
+    "source": "MUSE-TPS-20261227-032713-MaxQ-scale.csv",
+    "sha256": "a6c8f3a2acda840a6992d8291a1cfcd7f8418721428b44359673feb4ea92ff76",
+    "rows": 27
+  },
+  "solo-baselines": {
+    "source": "MUSE-SOLO-results.csv",
+    "sha256": "02111d229e76884b450ae811169994fcbb1e861466945b90ec39d8f42b0e58a8",
+    "rows": 30
+  }
+}

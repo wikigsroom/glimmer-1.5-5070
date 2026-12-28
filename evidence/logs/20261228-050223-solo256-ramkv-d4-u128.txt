@@ -1,0 +1,30 @@
+72: 0.01.532.562 I llama_model_loader: - type  f32:  313 tensors
+73: 0.01.532.562 I llama_model_loader: - type q8_0:  105 tensors
+74: 0.01.532.562 I llama_model_loader: - type q5_K:    1 tensors
+75: 0.01.532.563 I llama_model_loader: - type iq2_xxs:   72 tensors
+76: 0.01.532.563 I llama_model_loader: - type iq2_xs:   22 tensors
+77: 0.01.532.564 I llama_model_loader: - type iq3_xxs:   38 tensors
+78: 0.01.532.564 I llama_model_loader: - type iq3_s:  100 tensors
+79: 0.01.532.564 I llama_model_loader: - type iq2_s:   44 tensors
+80: 0.01.532.565 I llama_model_loader: - type iq4_xs:   36 tensors
+82: 0.01.532.570 I print_info: file type   = Q3_K - Medium
+83: 0.01.532.571 I print_info: file size   = 10.81 GiB (3.33 BPW) 
+140: 0.01.813.833 I print_info: model params          = 27.85 B
+156: 0.02.013.551 I load_tensors: offloaded 53/53 layers to GPU
+157: 0.02.013.556 I load_tensors:        CUDA0 model buffer size =  9707.85 MiB
+158: 0.02.013.557 I load_tensors:    CUDA_Host model buffer size =  1362.69 MiB
+162: 2.56.433.058 I llama_context: n_seq_max             = 1
+163: 2.56.433.058 I llama_context: n_ctx                 = 262144
+166: 2.56.433.059 I llama_context: n_ubatch              = 128
+179: 2.57.044.738 I llama_kv_cache:        CPU KV buffer size =  1768.00 MiB
+180: 2.57.044.754 I llama_kv_cache: size = 1768.00 MiB (262144 cells,  13 layers,  1/1 seqs), K (q8_0):  884.00 MiB, V (q8_0):  884.00 MiB
+185: 2.57.059.748 I llama_kv_cache:        CPU KV buffer size =    46.62 MiB
+186: 2.57.059.761 I llama_kv_cache: size =   46.62 MiB (  2304 cells,  39 layers,  1/1 seqs), K (q8_0):   23.31 MiB, V (q8_0):   23.31 MiB
+197: 2.57.169.493 I sched_reserve: graph: nodes = 2797, splits = 314, input objects = 4, input tensors = 12
+237: 4.58.724.212 I spec common_specu: - n_match=24, n_max=4, n_min=3
+241: 4.58.745.414 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 262144
+242: 4.58.745.479 I srv    load_model: prompt cache is disabled - use `--cache-ram N` to enable it
+244: 4.58.745.481 I srv    load_model: context checkpoints disabled
+253: Reasoning strength: 512.
+566: 5.43.641.953 I slot print_timing: id  0 | task 1 | prompt processing, n_tokens =  37376, progress = 0.28, t =  42.50 s / 879.50 tokens per second
+1323: 9.02.302.960 I slot print_timing: id  0 | task 1 | draft acceptance = 0.96154 (  150 accepted /   156 generated), mean len =  4.85

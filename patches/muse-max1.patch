@@ -1,0 +1,216 @@
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -603,6 +603,8 @@
+ 
+     LLAMA_API const struct llama_model * llama_get_model   (const struct llama_context * ctx);
+     LLAMA_API           llama_memory_t   llama_get_memory  (const struct llama_context * ctx);
++    // Private MUSE API. Only on an empty, single-slot context, before beginning a request.
++    LLAMA_API bool llama_muse_select_empty_kv(struct llama_context * ctx, bool compact);
+     LLAMA_API  enum llama_pooling_type   llama_pooling_type(const struct llama_context * ctx); // TODO: rename to llama_get_pooling_type
+ 
+     LLAMA_API const struct llama_vocab * llama_model_get_vocab(const struct llama_model * model);
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1292,6 +1292,48 @@
+ 
+ llama_memory_t llama_context::get_memory() const {
+     return memory.get();
++}
++
++bool llama_context::muse_select_empty_kv(bool compact) {
++    // Never switch a live generation. The server only calls this on a cleared single slot.
++    if (model.arch != LLM_ARCH_MUSE_GLIMMER || model.hparams.n_layer_all != 52 ||
++        cparams.n_ctx != 262144 || cparams.n_seq_max != 1 || cparams.kv_unified ||
++        cparams.ctx_other || !ctx_children.empty() || !memory || model.no_alloc() ||
++        !cparams.flash_attn || cparams.n_batch > 512 || params_mem.type_k != GGML_TYPE_Q8_0 ||
++        params_mem.type_v != GGML_TYPE_Q8_0 || memory->seq_pos_max(0) >= 0 ||
++        (!muse_full_memory && cparams.offload_kqv)) {
++        return false;
++    }
++    if (compact == static_cast<bool>(muse_full_memory)) { return true; }
++    synchronize();
++    ggml_backend_sched_reset(sched.get());
++    gf_res_prev_active = nullptr;
++    for (auto & r : gf_res_prev) { r->reset(); }
++    gf_res_reserve->reset();
++    if (compact) {
++        // Only the actual KV allocation is changed. In particular the context and
++        // model parameters used to compute positions and RoPE stay at 262144.
++        auto small = cparams;
++        small.n_ctx_seq = 32768;
++        small.offload_kqv = true;
++        try {
++            llama_memory_ptr tmp(model.create_memory(params_mem, small));
++            if (!tmp) { return false; }
++            muse_full_memory = std::move(memory);
++            memory = std::move(tmp);
++        } catch (const std::exception & e) {
++            LLAMA_LOG_WARN("MUSE compact allocation unavailable: %s\n", e.what());
++            return false;
++        }
++    } else {
++        // This is not a migration: both contexts are *empty*, and the long cache
++        // has never stored any part of the current request.
++        memory = std::move(muse_full_memory);
++    }
++    cparams.offload_kqv = compact;
++    memory->clear(false);
++    sched_need_reserve = true;
++    return true;
+ }
+ 
+ bool llama_context::memory_update(bool optimize) {
+@@ -5251,6 +5293,10 @@
+     return ctx->get_memory();
+ }
+ 
++bool llama_muse_select_empty_kv(llama_context * ctx, bool compact) {
++    return ctx && ctx->muse_select_empty_kv(compact);
++}
++
+ float * llama_get_embeddings_nextn(llama_context * ctx) {
+     ctx->synchronize();
+ 
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -77,6 +77,9 @@
+     uint32_t n_threads_batch() const;
+ 
+     llama_memory_t get_memory() const;
++
++    // Single-slot, stateless only. Does not change n_ctx, RF/RoPE or output limits.
++    bool muse_select_empty_kv(bool compact);
+ 
+     // return true if the memory was updated
+     bool memory_update(bool optimize);
+@@ -368,6 +371,7 @@
+     llama_cross cross; // TODO: tmp for handling cross-attention - need something better probably
+ 
+     llama_memory_ptr memory;
++    llama_memory_ptr muse_full_memory; // held only while the compact GPU cache is selected
+     llama_memory_params params_mem = {}; // kept to recreate the memory if auto flash attention resolves to disabled
+     llama_moe_cache_ptr moe_cache;
+ 
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -1,4 +1,5 @@
+ #include "llama-graph.h"
++#include "muse-hybrid.hpp"
+ 
+ #include "llama-impl.h"
+ #include "llama-model.h"
+@@ -3416,6 +3417,11 @@
+             cur = ggml_flash_attn_ext(ctx0, q, k, v, kq_mask, kq_scale, hparams.f_max_alibi_bias,
+                                       hparams.attn_soft_cap ? hparams.f_attn_logit_softcapping : 0.0f);
+         }
++        // Prefer the CPU for FA only when this layer owns a host-side cache.
++        // GPU FA follows the native cache device; preserve the original mask and precision.
++        if (!cparams.offload_kqv && muse_gpu_global_layers(model) >= 0 && !muse_gpu_kv(model, il)) {
++            ggml_backend_sched_set_tensor_backend(sched, cur, backend_cpu);
++        }
+         res->add_fused_node({kv_rows ? LLM_FUSED_OP_FLASH_ATTN_KV_ROWS : LLM_FUSED_OP_FLASH_ATTN, cur, il});
+ 
+         ggml_flash_attn_ext_set_bias(cur, bias, bias_idxs);
+@@ -3522,7 +3528,7 @@
+         // recombine streams
+         cur = ggml_cont_2d(ctx0, cur, cur->ne[0]*cur->ne[1], cur->ne[2]*cur->ne[3]);
+ 
+-        if (!cparams.offload_kqv) {
++        if (!cparams.offload_kqv && !muse_gpu_kv(model, il)) {
+             // all nodes between the KV store and the attention output are run on the CPU
+             ggml_backend_sched_set_tensor_backend(sched, cur, backend_cpu);
+         }
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -1,4 +1,5 @@
+ #include "llama-kv-cache.h"
++#include "muse-hybrid.hpp"
+ 
+ #include "llama-impl.h"
+ #include "llama-io.h"
+@@ -226,13 +227,17 @@
+ 
+         ggml_backend_buffer_type_t buft = ggml_backend_cpu_buffer_type();
+ 
+-        if (offload) {
++        const bool muse_split = !offload && !is_indexer && muse_gpu_global_layers(model) >= 0;
++        if (offload || (muse_split && muse_gpu_kv(model, il))) {
+             auto * dev = model.dev_layer(il);
+             buft = ggml_backend_dev_buffer_type(dev);
+ 
+             dev_name = ggml_backend_dev_name(dev);
+         }
+ 
++        if (muse_split) {
++            LLAMA_LOG_INFO("MUSE_SPLIT il=%u kind=%s device=%s\n", il, hparams.is_swa(il) ? "swa" : "global", dev_name);
++        }
+         LLAMA_LOG_DEBUG("%s: layer %3d: dev = %s\n", __func__, il, dev_name);
+ 
+         const bool in_file = file_dir != nullptr && !is_indexer && name_tag[0] == '\0' &&
+--- /dev/null
++++ b/src/muse-hybrid.hpp
+@@ -0,0 +1,34 @@
++#pragma once
++#include "llama-model.h"
++#include <cstdlib>
++#include <stdexcept>
++
++// Private build: with -nkvo, let Muse keep *all* local KV and a bounded number
++// of complete global layers on the model device. No attention window is changed.
++// Unset = upstream behavior. The policy is immutable for the process lifetime.
++static inline int muse_gpu_global_layers(const llama_model & model) {
++    if (model.arch != LLM_ARCH_MUSE_GLIMMER || model.hparams.n_layer_all != 52 || model.hparams.n_swa != 2048) {
++        return -1;
++    }
++    static const int n = [] {
++        const char * v = std::getenv("MUSE_GPU_GLOBALS");
++        if (!v || !*v) { return -1; }
++        char * end = nullptr;
++        const long count = std::strtol(v, &end, 10);
++        if (*end || end == v || count < 0 || count > 13) {
++            throw std::runtime_error("MUSE_GPU_GLOBALS expects 0..13");
++        }
++        return static_cast<int>(count);
++    }();
++    return n;
++}
++
++static inline bool muse_gpu_kv(const llama_model & model, int il) {
++    int n = muse_gpu_global_layers(model);
++    if (n < 0 || il < 0 || static_cast<uint32_t>(il) >= model.hparams.n_layer_all) { return false; }
++    if (model.hparams.is_swa(il)) { return true; }
++    for (int i = 0; i < il; ++i) {
++        if (!model.hparams.is_swa(i)) { --n; }
++    }
++    return n > 0;
++}
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -2200,6 +2200,27 @@
+     }
+ 
+     bool launch_slot_with_task(server_slot & slot, server_task && task) {
++        // Private one-slot Muse mode; tokenized input already includes image placeholders.
++        // Never cap the actual request. Unknown/unlimited output budgets use the full store.
++        if (std::getenv("MUSE_BOUND_KV") && params_base.n_parallel == 1 && !ctx_dft && !prompt_cache && slot.id == 0) {
++            const int32_t limit = task.params.n_predict != -1 ? task.params.n_predict : params_base.n_predict;
++            const int64_t bound = int64_t(task.n_tokens()) + int64_t(limit) + 512;
++            bool small = (task.type == SERVER_TASK_TYPE_COMPLETION || task.type == SERVER_TASK_TYPE_INFILL) &&
++                         !task.is_child() && limit > 0 && task.n_tokens() >= 0 && bound <= 32768;
++            llama_synchronize(ctx_tgt);
++            slot.prompt_clear();
++            task.params.cache_prompt = false;
++            if (!llama_muse_select_empty_kv(ctx_tgt, small)) {
++                // Failed GPU allocation must not make a long request use the short store.
++                if (!llama_muse_select_empty_kv(ctx_tgt, false)) {
++                    send_error(task, "MUSE KV route requires an empty 256K single sequence", ERROR_TYPE_SERVER);
++                    return false;
++                }
++                small = false;
++            }
++            SRV_INF("MUSE_ROUTE kv=%s input=%d limit=%d margin=512 ctx=262144\n",
++                    small ? "cuda32768" : "full262144", task.n_tokens(), limit);
++        }
+         auto task_loras = get_task_lora(task);
+ 
+         // the state can come from the prompt cache, so it is compared with its own lora config, not with the one of the last task

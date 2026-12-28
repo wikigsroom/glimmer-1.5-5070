@@ -1,0 +1,9 @@
+﻿run,mode,ctx,slots,ub,load,cpu_head,cpu_ffn,draft_gpu_layers,workload,clients,rounds,responses,with_text,input_tokens,output_tokens,elapsed_s,TPS,round_TPS,user_TPS,decode_TPS,proposed,accepted,accept_pct,accepted_of_output_pct,median_first_text_s,peak_vram_mib,overlap_s
+20261227-141832-spec-short-off-4s,off,4096,4,128,mmap,False,0,,prose,1,2,2,2,416,1024,27.571,37.14,34.87 / 39.73,37.3,37.73,0,0,,0.0,3.157,10637.0,10.009
+20261227-141832-spec-short-off-4s,off,4096,4,128,mmap,False,0,,code,1,2,2,2,448,1024,25.868,39.59,36.76 / 42.89,39.82,41.23,0,0,,0.0,7.274,10666.0,4.721
+20261227-141832-spec-short-off-4s,off,4096,4,128,mmap,False,0,,prose,4,2,8,8,1652,4096,39.793,102.93,98.71 / 107.54,25.82,26.5,0,0,,0.0,6.89,10665.0,11.987
+20261227-141406-spec-short-dflash-4s,dflash,4096,4,128,mmap,False,0,99,prose,1,2,2,2,416,1024,36.682,27.92,25.79 / 30.43,28.11,28.35,4458,381,8.55,37.21,1.94,11827.0,15.197
+20261227-141406-spec-short-dflash-4s,dflash,4096,4,128,mmap,False,0,99,code,1,2,2,2,448,1024,15.115,67.75,56.37 / 84.87,70.62,74.5,1587,795,50.09,77.64,4.079,11839.0,2.67
+20261227-141406-spec-short-dflash-4s,dflash,4096,4,128,mmap,False,0,99,prose,4,2,8,8,1652,4096,53.348,76.78,73.45 / 80.43,20.11,20.63,16716,1679,10.04,40.99,4.798,11841.0,18.677
+20261227-144818-spec-low-dflash-4s,dflash,4096,4,128,mmap,False,0,0,prose,1,2,2,2,416,1024,124.143,8.25,7.45 / 9.24,8.35,8.38,4452,382,8.58,37.3,7.824,10748.0,49.917
+20261227-144818-spec-low-dflash-4s,dflash,4096,4,128,mmap,False,0,0,code,1,2,2,2,448,1024,43.808,23.37,19.88 / 28.36,24.12,24.82,1581,794,50.22,77.54,11.165,10787.0,8.336
