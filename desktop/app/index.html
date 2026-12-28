@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MUSE · 本地模型控制面板</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="mark" viewBox="0 0 72 42" stroke="none">
+      <path fill="#61dcb8" d="M0 41 9 1 36 15 63 1 72 41 56 35 53 21 36 32 19 21 16 35Z"/>
+      <path fill="#87f8d6" d="M0 41 9 1 19 21 16 35Z"/><path fill="#41b797" d="M9 1 21 7 19 21Z"/>
+      <path fill="#74efca" d="M21 7 36 15 36 32 19 21Z"/><path fill="#349d89" d="M63 1 72 41 56 35 53 21Z"/>
+      <path fill="#4dc6a7" d="M53 21 51 7 63 1Z"/>
+    </symbol>
+    <symbol id="chip" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 1v3m4-3v3m4-3v3M8 20v3m4-3v3m4-3v3M1 8h3m-3 4h3m-3 4h3M20 8h3m-3 4h3m-3 4h3"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M1 12h5l4-9 6 18 3-9h4"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="m9.8 2 .6-1h3.2l.8 2.7 2.1.9 2.5-1.3 2.3 2.4-1.1 2.4.9 2.1 2.1.6v3l-2.4.8-.9 2 1.2 2.4-2.4 2.3-2.4-1.2-2.1.8-.7 2.1h-3.2l-.8-2.5-2-.9-2.4 1.2-2.3-2.4 1.2-2.3-.8-2.1-2.3-.8v-3.1l2.5-.8.9-2-1.2-2.4 2.4-2.3 2.4 1.2 1.6-.6Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path d="M12 11v6m0-10v.5"/></symbol>
+    <symbol id="gpu" viewBox="0 0 54 36"><path d="M1 2h5v32M2 11v4m0 6v7h4M10 5h39q4 0 4 4v18q0 4-4 4H10M15 31v3h11v-3"/><circle cx="38" cy="18" r="8.5"/><path d="M38 18q0-5 4-7m-4 7q4-3 8 0m-8 0q5 1 4 7m-4-7q0 5-4 7m4-7q-4 3-8 0m8 0q-5-1-4-7"/></symbol>
+    <symbol id="trend" viewBox="0 0 24 24"><path d="M1 16 9 8l5 5 8-9m-4 0h4v4M1 21h22"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m1 7 11-6 11 6-11 6ZM1 12l11 6 11-6M1 17l11 6 11-6"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M4 3h16q3 0 3 3v10q0 3-3 3H10l-5 4v-4H4q-3 0-3-3V6q0-3 3-3Z M7 11h.2m4.7 0h.2m4.7 0h.2"/></symbol>
+    <symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="14" r="9.5"/><path d="M9 1h6m-3 0v3m7 3 2-2m-9 4v5h3"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M2 6h20M9 6V2h6v4M5 6v15q0 1 1 1h12q1 0 1-1V6M10 10v8m4-8v8"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M5 3v18l15-9Z"/></symbol>
+    <symbol id="restart" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 .7 6M3 4v6h6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="14" rx="2"/><path d="M15 4V2H3v14h2"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 16v5h18v-5"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>MUSE</div>
+    <nav aria-label="主导航">
+      <button aria-controls="model" aria-current="page"><svg><use href="#chip"/></svg>模型管理</button>
+      <button aria-controls="monitor"><svg><use href="#pulse"/></svg>运行监控</button>
+      <button aria-controls="settings"><svg><use href="#gear"/></svg>系统设置</button>
+      <button aria-controls="about"><svg><use href="#info"/></svg>关于</button>
+    </nav>
+    <div class="window">
+      <button data-action="min" title="最小化" aria-label="最小化"><svg viewBox="0 0 20 20"><path d="M3 10h14"/></svg></button>
+      <button data-action="maximize" title="最大化或还原" aria-label="最大化或还原"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14"/></svg></button>
+      <button data-action="hide" title="关闭到系统托盘" aria-label="关闭到系统托盘"><svg viewBox="0 0 20 20"><path d="m3 3 14 14M3 17 17 3"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="model" aria-label="模型管理">
+      <div class="panel summary">
+        <strong><svg><use href="#gpu"/></svg><span id="cardName">显卡</span></strong>
+        <span>显存 <b id="memory">—</b></span><span class="mint">可用 <b id="available">—</b></span>
+        <span><i class="dot"></i><span id="status">连接中</span></span>
+      </div>
+      <div class="panel graph">
+        <div class="row"><h2><svg><use href="#trend"/></svg>显存趋势 <span>（60 秒）</span></h2><strong id="value">—</strong></div>
+        <div class="unit">显存（GB）</div>
+        <div class="plot"><canvas id="memoryPlot" aria-label="最近 60 秒的显存用量"></canvas></div>
+      </div>
+      <aside class="panel">
+        <div class="identity">
+          <h3><svg><use href="#layers"/></svg>模型</h3>
+          <h1>Muse-Glimmer 30B</h1>
+          <div class="select profile"><select id="profile" aria-label="模型预设" disabled></select><svg><use href="#down"/></svg></div>
+        </div>
+        <div class="state">
+          <div><i class="dot"></i><span id="phase" role="status">正在连接面板</span></div>
+          <div><svg><use href="#chat"/></svg>当前请求 <b id="requests">—</b></div>
+        </div>
+        <div class="controls">
+          <div class="idle"><svg><use href="#timer"/></svg><div class="select"><select id="idle" aria-label="空闲卸载时间" disabled></select><svg><use href="#down"/></svg></div></div>
+          <button class="primary" id="primary" disabled><svg><use id="primaryIcon" href="#play"/></svg><span id="primaryLabel">启动模型</span></button>
+          <div class="bottom"><span id="note"></span><button data-action="restart" hidden><svg><use href="#restart"/></svg>重启模型</button></div>
+        </div>
+      </aside>
+    </section>
+    <section id="monitor" aria-label="运行监控" hidden>
+      <div class="panel metrics">
+        <div class="row"><h2><svg><use href="#pulse"/></svg>运行监控<span>（60 秒）</span></h2><span id="gpuName"></span></div>
+        <div id="charts"></div>
+        <div class="facts"><span>可用内存 <b id="free">—</b></span><span>提交余量 <b id="commit">—</b></span><span>进程号 <b id="pid">—</b></span></div>
+      </div>
+      <div class="panel events"><div class="row"><h2>事件日志</h2><button data-action="export"><svg><use href="#download"/></svg>导出日志</button></div><p id="detail"></p><pre id="logs" tabindex="0"></pre></div>
+      <div class="panel api"><h3>本地 API</h3><code id="url"></code><button data-action="copy"><svg><use href="#copy"/></svg>复制地址</button><button data-action="test"><svg><use href="#pulse"/></svg>测试连接</button></div>
+    </section>
+    <section id="settings" class="panel sheet" aria-label="系统设置" hidden>
+      <h2><svg><use href="#gear"/></svg>系统设置</h2>
+      <form id="portForm"><label for="port">本地 API 端口<small id="portHint">停止模型后可修改端口。</small></label><input type="number" id="port" required min="1024" max="65535" disabled><button id="savePort" disabled>保存端口</button></form>
+      <label>开机启动面板<small>登录系统时打开 MUSE，不自动加载模型。</small><input type="checkbox" role="switch" id="autostart" disabled></label>
+      <label>窗口置顶<small>将面板保持在其他窗口上方。</small><input type="checkbox" role="switch" id="top" disabled></label>
+      <div class="row"><div>关闭与退出<small>点击右上角关闭按钮可将面板隐藏到系统托盘。</small></div><button data-action="quit">退出面板</button></div>
+    </section>
+    <section id="about" class="panel sheet" aria-label="关于" hidden>
+      <h1 class="brand"><svg><use href="#mark"/></svg>MUSE</h1>
+      <h2>本地模型控制面板</h2>
+      <p>管理 Muse-Glimmer 30B 的加载与卸载，查看显存趋势和服务日志。</p>
+      <dl><dt>面板版本</dt><dd id="version">—</dd><dt>推理设备</dt><dd id="device">—</dd><dt>模型预设</dt><dd id="currentProfile">—</dd></dl>
+    </section>
+  </main>
+  <dialog aria-labelledby="confirmTitle"><h2 id="confirmTitle"></h2><p id="warning"></p><div class="row"><button id="cancel" autofocus>取消</button><button id="confirm"></button></div></dialog>
+  <output id="toast" role="status" hidden></output>
+</body>
+</html>
