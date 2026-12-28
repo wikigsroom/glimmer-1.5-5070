@@ -15,15 +15,17 @@ jobs:
         with:
           python-version: '3.12'
           architecture: x64
-      - run: python -m pip install Pillow==12.3.0
+      - run: python -m pip install Pillow==12.3.0 resvg-py==0.6.0
       - run: python -B desktop/build.py
-      - name: Check embedded interpreter and panel startup
+      - name: Check embedded engine and JavaScript syntax
         shell: pwsh
         run: |
           '{"action":"shutdown"}' | & '.\MUSE Desktop\python\python.exe' -B -X utf8 -u '.\MUSE Desktop\engine.py' 18080
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node --check desktop/app/main.js
-          node --check desktop/app/ui.js
+          foreach ($script in (Get-ChildItem desktop/app/*.js, desktop/smoke.cjs)) {
+            node --check $script.FullName
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: MUSE-Desktop-Windows-x64

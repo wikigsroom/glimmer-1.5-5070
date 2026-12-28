@@ -1,39 +1,113 @@
-"""Build a directory distribution from pinned Electron on native Windows x64."""
-import os,sys,hashlib,zipfile,shutil,urllib.request
+"""Build the Windows x64 distribution with pinned, build-only dependencies."""
+import hashlib
+import io
+import json
+import os
 from pathlib import Path
-from PIL import Image,ImageDraw
-base=Path(__file__).resolve().parent
-root=base.parent
-out=root/'MUSE Desktop'
-name='electron-v45.6.0-win32-x64.zip'
-digest='db3d574a51ccedc5b113002b364a9f5d89def2764dc42f9c3bbcf4fb49759ce9'
-exe=out/'MUSE Desktop.exe'
-if '--refresh' not in sys.argv:
-    cache=Path(os.environ['LOCALAPPDATA'])/'electron/Cache'
-    archive=next(cache.glob('*/'+name),base/name)
-    if not archive.exists():urllib.request.urlretrieve('https://github.com/electron/electron/releases/download/v45.6.0/'+name,archive)
-    with archive.open('rb') as f:
-        if hashlib.file_digest(f,'sha256').hexdigest()!=digest:
-            raise ValueError('Bad Electron checksum')
-    out.mkdir(exist_ok=True)
-    with zipfile.ZipFile(archive) as z:z.extractall(out)
-    (out/'electron.exe').replace(exe)
-    (out/'resources/default_app.asar').unlink(missing_ok=True)
-    py=out/'python';py.mkdir(exist_ok=True)
-    prefix=Path(sys.base_prefix)
-    for pattern in ['python.exe','python3*.dll','vcruntime*.dll','LICENSE.txt']:
-        for p in prefix.glob(pattern):shutil.copy2(p,py)
-    for folder in ['Lib','DLLs']:
-        shutil.copytree(prefix/folder,py/folder,dirs_exist_ok=True,ignore=shutil.ignore_patterns('site-packages','__pycache__','test','tests','idlelib','ensurepip','tkinter','tcl*','tk86*','_tkinter*','*.pdb'))
-    (py/'python._pth').write_text('Lib\nDLLs\n.\n',encoding='ascii')
-    # The packaged supervisor uses only the standard library.
-app=out/'resources/app';app.mkdir(exist_ok=True)
-for p in (base/'app').iterdir():
-    if p.is_file():shutil.copy2(p,app)
-for p in ['engine.py','telemetry.py']:
-    if (base/p).exists():shutil.copy2(base/p,out/p)
-img=Image.new('RGBA',(256,256));draw=ImageDraw.Draw(img)
-draw.polygon([(4,206),(35,48),(128,103),(221,48),(252,206),(192,184),(184,132),(128,171),(72,132),(64,184)],'#79ffd1')
-draw.polygon([(35,48),(128,103),(128,171)],'#2ec998');draw.polygon([(221,48),(184,132),(128,171)],'#41dbae')
-img.save(app/'muse.png');img.save(app/'muse.ico',sizes=[(16,16),(32,32),(48,48),(64,64),(256,256)])
-print(exe,flush=True)
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+import zipfile
+
+from PIL import Image, ImageDraw
+import resvg_py
+
+base = Path(__file__).resolve().parent
+root = base.parent
+cache = root / 'output'
+out = root / 'MUSE Desktop'
+app = out / 'resources/app'
+exe = out / 'MUSE Desktop.exe'
+name = 'electron-v45.6.0-win32-x64.zip'
+electron_sha = 'db3d574a51ccedc5b113002b364a9f5d89def2764dc42f9c3bbcf4fb49759ce9'
+rcedit_sha = 'a5c469283ea9d55727eef46a27a0d57a0beae58f262b697545f1491c2cf56d0b'
+
+
+def fetch(path, url, expected):
+    if not path.is_file():
+        partial = path.with_suffix('.partial')
+        urllib.request.urlretrieve(url, partial)
+        partial.replace(path)
+    with path.open('rb') as f:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != expected:
+            raise ValueError(f'Bad SHA-256: {path}')
+    return path
+
+
+def artwork():
+    # Simple Icons Meta (https://cdn.simpleicons.org/meta/222222). Preserve aspect ratio.
+    svg = (base / 'meta.svg').read_text(encoding='utf-8')
+    raw = resvg_py.svg_to_bytes(svg_string=svg, width=840, height=840, skip_system_fonts=True)
+    mark = Image.open(io.BytesIO(raw)).convert('RGBA')
+    image = Image.new('RGBA', (1024, 1024))
+    ImageDraw.Draw(image).rounded_rectangle((0, 0, 1023, 1023), 222, fill='#c6c6c6')
+    image.alpha_composite(mark, (92, 92))
+    icon = image.resize((256, 256), Image.Resampling.LANCZOS)
+    icon.save(app / 'muse.png')
+    icon.save(app / 'muse.ico', sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
+
+
+def brand(archive, tools):
+    info = json.loads((app / 'package.json').read_text(encoding='utf-8'))
+    version = info['version']
+    with tempfile.TemporaryDirectory(dir=cache) as tmp:
+        editor = Path(tmp) / 'rcedit-x64.exe'
+        with tarfile.open(tools, 'r:gz') as package:
+            editor.write_bytes(package.extractfile('package/bin/rcedit-x64.exe').read())
+        # Patch a pristine copy every time, not the previous build or the cached archive.
+        fresh = Path(tmp) / exe.name
+        with archive.open('electron.exe') as src, fresh.open('wb') as dest:
+            shutil.copyfileobj(src, dest)
+        args = [editor, fresh, '--set-icon', app / 'muse.ico', '--set-file-version', version,
+                '--set-product-version', version]
+        for key, value in {'ProductName': info['productName'], 'FileDescription': info['productName'],
+                           'OriginalFilename': exe.name, 'InternalName': info['name'],
+                           'CompanyName': 'MUSE Desktop'}.items():
+            args += ['--set-version-string', key, value]
+        subprocess.run(args, check=True)
+        fresh.replace(exe)
+    print(f'{exe}  v{version}', flush=True)
+
+
+def bundle_python():
+    py = out / 'python'
+    py.mkdir(exist_ok=True)
+    prefix = Path(sys.base_prefix)
+    for pattern in ['python.exe', 'python3*.dll', 'vcruntime*.dll', 'LICENSE.txt']:
+        for p in prefix.glob(pattern):
+            shutil.copy2(p, py)
+    for folder in ['Lib', 'DLLs']:
+        shutil.copytree(prefix / folder, py / folder, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns('site-packages', '__pycache__', 'test', 'tests',
+                                                      'idlelib', 'ensurepip', 'tkinter', 'tcl*', 'tk86*',
+                                                      '_tkinter*', '*.pdb'))
+    (py / 'python._pth').write_text('Lib\nDLLs\n.\n', encoding='ascii')
+
+
+def build(refresh=False):
+    cache.mkdir(exist_ok=True)
+    cached = Path(os.environ['LOCALAPPDATA']) / 'electron/Cache'
+    electron = fetch(next(cached.glob('*/' + name), cache / name),
+                     'https://github.com/electron/electron/releases/download/v45.6.0/' + name, electron_sha)
+    tools = fetch(cache / 'rcedit-4.0.1.tgz', 'https://registry.npmjs.org/rcedit/-/rcedit-4.0.1.tgz', rcedit_sha)
+    if refresh and not (out / 'python/python.exe').is_file():
+        raise RuntimeError('Run the full build first')
+    with zipfile.ZipFile(electron) as archive:
+        if not refresh:
+            archive.extractall(out, [n for n in archive.namelist() if n not in ('electron.exe', 'resources/default_app.asar')])
+            bundle_python()
+        app.mkdir(parents=True, exist_ok=True)
+        for p in (base / 'app').iterdir():
+            if p.is_file():
+                shutil.copy2(p, app)
+        for p in ['engine.py', 'telemetry.py']:
+            shutil.copy2(base / p, out)
+        artwork()
+        brand(archive, tools)
+
+
+if __name__ == '__main__':
+    build('--refresh' in sys.argv)

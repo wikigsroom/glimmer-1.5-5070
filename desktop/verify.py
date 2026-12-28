@@ -1,13 +1,67 @@
-"""Run against a freshly built distribution with no instance open."""
-import subprocess,sys,os
-os.environ.pop('ELECTRON_RUN_AS_NODE',None)
+"""Smoke test the distribution in an isolated sibling folder. No live panel needed."""
+import argparse
+import json
+import os
 from pathlib import Path
-base=Path(__file__).resolve().parent
-out=base.parent/'MUSE Desktop'
-main=out/'resources/app/main.js'
-original=main.read_bytes()
-assert original==(base/'app/main.js').read_bytes()
-try:
-    main.write_bytes(original+b"\nrequire('../../../desktop/smoke.cjs');\n")
-    subprocess.run([out/'MUSE Desktop.exe',*sys.argv[1:]],check=True,timeout=800)
-finally:main.write_bytes(original)
+import shutil
+import socket
+import subprocess
+from tempfile import TemporaryDirectory
+
+base = Path(__file__).resolve().parent
+root = base.parent
+out = root / 'MUSE Desktop'
+main = out / 'resources/app/main.js'
+
+
+def link_or_copy(source, dest):
+    # Test files are never written through links. Only the test entry gets a private copy.
+    if Path(source) != main:
+        try:
+            os.link(source, dest)
+            return dest
+        except OSError:
+            pass
+    return shutil.copy2(source, dest)
+
+
+def verify(load):
+    for file in (base / 'app').iterdir():
+        if file.is_file() and file.read_bytes() != (main.parent / file.name).read_bytes():
+            raise RuntimeError(f'Rebuild first: packaged {file.name} differs from source')
+    for script in ('engine.py', 'telemetry.py'):
+        if (base / script).read_bytes() != (out / script).read_bytes():
+            raise RuntimeError(f'Rebuild first: packaged {script} differs from source')
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 18080))
+    result = root / 'output/check.txt'
+    result.parent.mkdir(exist_ok=True)
+    result.write_text('Starting verification\n', encoding='utf-8')
+    with TemporaryDirectory(prefix='muse-verify-', dir=root, ignore_cleanup_errors=True) as folder:
+        test = Path(folder)
+        shutil.copytree(out, test, dirs_exist_ok=True, copy_function=link_or_copy)
+        entry = test / main.relative_to(out)
+        source = main.read_text(encoding='utf-8')
+        marker = "data=path.join(root,'desktop-data')"
+        if source.count(marker) != 1 or os.path.samefile(main, entry):
+            raise RuntimeError('Unable to isolate validation')
+        source = source.replace(marker, "data=path.join(home,'verify-data')")
+        entry.write_text(source + "\nrequire('../../../desktop/smoke.cjs');\n", encoding='utf-8')
+        data = test / 'verify-data'
+        data.mkdir()
+        # Start with a previously persisted zero rather than the first-run default of 15.
+        (data / 'settings.json').write_text(json.dumps({'idle': 0}), encoding='utf-8')
+        env = os.environ.copy()
+        env.pop('ELECTRON_RUN_AS_NODE', None)
+        args = [test / 'MUSE Desktop.exe']
+        if load:
+            args.append('--load-test')
+        subprocess.run(args, env=env, cwd=root, check=True, timeout=820)
+        if (root / 'output/check.txt').read_text(encoding='utf-8').splitlines()[-1] != 'PASS':
+            raise RuntimeError('Smoke test did not finish')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--load-test', action='store_true', help='Load, test and unload the default model')
+    verify(parser.parse_args().load_test)
